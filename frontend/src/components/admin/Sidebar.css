@@ -1,0 +1,67 @@
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 260px; /* slightly wider */
+  height: 100vh;
+  background: #0f172a;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  box-sizing: border-box;
+
+  font-family: "Poppins", sans-serif; /* ✅ font applied */
+}
+
+.logo {
+  font-size: 24px; /* ⬆ bigger */
+  font-weight: 700;
+  margin-bottom: 36px;
+  letter-spacing: 0.5px;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center; /* vertical alignment */
+  gap: 8px; /* ideal spacing between icon and text */
+  padding: 8px 12px; /* balanced padding for comfortable height */
+  margin-bottom: 4px; /* spacing between items */
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  transition: background 0.2s ease;
+}
+
+.menu-item .icon {
+  font-size: 18px; /* slightly larger for balance */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px; /* ensures alignment if text wraps */
+}
+
+.menu-item:hover {
+  background-color: #1e293b;
+}
+
+.menu-item.active {
+  background-color: #4f46e5;
+}
+
+.menu {
+  flex: 1;
+}
+
+.user {
+  font-size: 14px; /* ⬆ */
+  font-weight: 500;
+  color: #e0e7ff;
+}
+.user span {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  color: #94a3b8;
+  margin-top: 4px;
+}
