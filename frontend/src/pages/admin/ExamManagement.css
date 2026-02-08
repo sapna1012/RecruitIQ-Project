@@ -134,6 +134,115 @@ th, td {
   font-size: 12px;
   margin-top: 4px;
 }
+.info-cell {
+  text-align: center;
+}
+
+.info-icon {
+  font-size: 18px;
+  color: #dee33b; /* blue */
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.info-icon:hover {
+  color: #e58f51;
+  transform: scale(1.1);
+}
+
+.download-icon {
+  font-size: 18px;
+  color: #080808;
+  cursor: pointer;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+.download-icon:hover {
+  color: #1e40af;
+  transform: scale(1.1);
+}
+
+/* Info icon */
+.info-icon {
+  color: #2563eb;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+/* Overlay */
+.popup-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+/* Card */
+.popup-card {
+  width: 540px;
+  max-height: 80vh;
+  background: #fff;
+  border-radius: 10px;
+  padding: 16px;
+  overflow-y: auto;
+}
+
+/* Header */
+.popup-header {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 8px;
+}
+
+/* Question */
+.question-card {
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  margin-top: 12px;
+}
+
+.question-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  background: #f9fafb;
+}
+
+.question-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.action-icon {
+  cursor: pointer;
+}
+
+.action-icon.edit {
+  color: #2563eb;
+}
+
+.action-icon.delete {
+  color: #ef4444;
+}
+
+.arrow-icon {
+  cursor: pointer;
+}
+
+/* Options */
+.options-box {
+  padding: 10px;
+}
+
+.option {
+  padding: 4px 0;
+  border-bottom: 1px dashed #e5e7eb;
+}
 
 /* Responsive Media Queries */
 @media (max-width: 768px) {

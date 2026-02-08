@@ -1,9 +1,18 @@
 import "./Sidebar.css";
-import { FaHome, FaClipboardList, FaUsers, FaCalendarCheck, FaChartLine, FaBriefcase, FaCertificate, FaCog } from "react-icons/fa";
+import {
+  FaHome,
+  FaClipboardList,
+  FaUsers,
+  FaCalendarCheck,
+  FaChartLine,
+  FaBriefcase,
+  FaCertificate,
+  FaCog,
+} from "react-icons/fa";
 import { NavLink } from "react-router-dom";
 
 export default function Sidebar() {
- const menu = [
+  const menu = [
     { name: "Overview", icon: <FaHome />, path: "/" },
     { name: "Exams", icon: <FaClipboardList />, path: "/exams" },
     { name: "Candidates", icon: <FaUsers />, path: "/candidates" },
@@ -16,9 +25,25 @@ export default function Sidebar() {
 
   return (
     <aside className="sidebar">
-      <h1 className="logo">RecruitIQ</h1>
+      {/* HEADER */}
+      <div className="sidebar-header">
+        <div className="logo-container">
+          <img
+            src="images/recuritlogo.png"
+            alt="RecruitIQ Logo"
+            className="logo-img"
+          />
 
-        <nav className="menu">
+          <h1 className="logo-text">
+            Recruit<span className="logo-iq">IQ</span>
+          </h1>
+        </div>
+
+        <div className="logo-divider"></div>
+      </div>
+
+      {/* MENU */}
+      <nav className="menu">
         {menu.map((item) => (
           <NavLink
             key={item.name}
@@ -26,18 +51,19 @@ export default function Sidebar() {
             className={({ isActive }) =>
               `menu-item ${isActive ? "active" : ""}`
             }
-            style={{ textDecoration: "none", color: "inherit" }}
           >
             <span className="icon">{item.icon}</span>
             <span className="menu-text">{item.name}</span>
           </NavLink>
         ))}
       </nav>
-     
 
-      <div className="user">
-        John Doe <br />
-        <span>Admin</span>
+      {/* USER */}
+      <div className="user-card">
+        <div className="avatar">JD</div>
+        <div>
+          <p className="user-name">John Doe</p>
+        </div>
       </div>
     </aside>
   );

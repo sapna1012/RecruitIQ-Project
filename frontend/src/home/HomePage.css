@@ -1,0 +1,348 @@
+/* RESET (safe – affects layout only) */
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Inter", sans-serif;
+}
+
+/* =======================
+   PAGE WRAPPER
+   ======================= */
+.homepage {
+  min-height: 100vh;
+  background: radial-gradient(circle at top, #e0f2fe, #f8fafc);
+  color: #020617;
+  position: relative;
+  overflow: hidden;
+}
+
+/* =======================
+   NAVBAR
+   ======================= */
+.homepage-navbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  backdrop-filter: blur(14px);
+  background: rgba(255, 255, 255, 0.6);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.homepage-nav-container {
+  max-width: 1200px;
+  margin: auto;
+  padding: 20px 80px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* LOGO */
+.homepage-logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.homepage-logo-icon {
+  width: 36px;
+  height: 36px;
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+}
+
+/* NAV LINKS */
+.homepage-nav-links {
+  display: flex;
+  gap: 28px;
+}
+
+.homepage-nav-links a {
+  position: relative;
+  text-decoration: none;
+  font-size: 15px;
+  font-weight: 500;
+  color: #334155;
+}
+
+.homepage-nav-links a::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #38bdf8, #9333ea);
+  transition: width 0.3s ease;
+}
+
+.homepage-nav-links a:hover::after {
+  width: 100%;
+}
+
+/* ACTIONS */
+.homepage-nav-actions {
+  display: flex;
+  gap: 14px;
+}
+
+.homepage-login-btn {
+  background: transparent;
+  border: none;
+  font-size: 15px;
+  color: #334155;
+  cursor: pointer;
+}
+
+/* =======================
+   FLOATING BACKGROUND
+   ======================= */
+.homepage-floating-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* DOTS */
+.homepage-floating-bg .dot {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: #0ea5e9;
+  border-radius: 50%;
+  box-shadow: 0 0 12px rgba(14, 165, 233, 0.6);
+  animation: float 8s ease-in-out infinite;
+}
+
+.homepage-floating-bg .dot:nth-child(1) {
+  top: 20%;
+  left: 10%;
+}
+.homepage-floating-bg .dot:nth-child(2) {
+  top: 70%;
+  left: 20%;
+  animation-delay: 2s;
+}
+.homepage-floating-bg .dot:nth-child(3) {
+  top: 40%;
+  left: 80%;
+  animation-delay: 4s;
+}
+.homepage-floating-bg .dot:nth-child(4) {
+  top: 80%;
+  left: 70%;
+  animation-delay: 1s;
+}
+
+/* BLOBS */
+.homepage-floating-bg .blob {
+  position: absolute;
+  width: 300px;
+  height: 300px;
+  border-radius: 50%;
+  filter: blur(120px);
+  opacity: 0.35;
+}
+
+.homepage-floating-bg .blob-1 {
+  background: #38bdf8;
+  top: 10%;
+  right: 10%;
+}
+
+.homepage-floating-bg .blob-2 {
+  background: #c084fc;
+  bottom: 10%;
+  left: 10%;
+}
+
+/* =======================
+   HERO SECTION
+   ======================= */
+.homepage-hero {
+  padding: 100px 80px;
+  position: relative;
+  z-index: 2;
+}
+
+.homepage-hero-content {
+  max-width: 1200px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1.2fr 1fr;
+  gap: 80px;
+  align-items: center;
+}
+
+/* LEFT */
+.homepage-badge {
+  padding: 8px 14px;
+  border-radius: 20px;
+  background: rgba(14, 165, 233, 0.15);
+  color: #0369a1;
+  font-weight: 600;
+  width: fit-content;
+  margin-bottom: 20px;
+}
+
+.homepage-hero-left h1 {
+  font-size: 54px;
+  line-height: 1.1;
+}
+
+.homepage-hero-left h1 span {
+  background: linear-gradient(90deg, #0ea5e9, #9333ea);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.homepage-hero-left p {
+  margin: 20px 0;
+  font-size: 18px;
+  color: #334155;
+  line-height: 1.7;
+}
+
+/* BUTTONS */
+.homepage-buttons {
+  display: flex;
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.homepage-btn {
+  padding: 14px 24px;
+  border-radius: 12px;
+  border: none;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.homepage-btn:hover {
+  transform: translateY(-2px);
+}
+
+.homepage-btn.primary {
+  background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+  box-shadow: 0 12px 25px rgba(14, 165, 233, 0.35);
+}
+
+.homepage-btn.secondary {
+  background: transparent;
+  border: 1px solid #0ea5e9;
+  color: #0369a1;
+}
+
+/* STATS */
+.homepage-stats {
+  display: flex;
+  gap: 24px;
+  margin-top: 40px;
+}
+
+.homepage-stats div {
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 10px 20px rgba(15, 23, 42, 0.06);
+}
+
+/* =======================
+   RIGHT SIDE CARDS
+   ======================= */
+.homepage-hero-right {
+  position: relative;
+}
+.homepage-hero-right h4 {
+  position: relative;
+  color: rgb(65, 0, 244);
+}
+
+.homepage-card {
+  background: rgba(255, 255, 255, 0.78);
+  backdrop-filter: blur(18px);
+  border-radius: 18px;
+  padding: 22px;
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 20px 40px rgba(15, 23, 42, 0.08);
+}
+
+.homepage-card.main {
+  animation: float 6s ease-in-out infinite;
+}
+
+.homepage-card-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-top: 20px;
+}
+
+.homepage-mini-card {
+  background: rgba(14, 165, 233, 0.15);
+  border-radius: 12px;
+  padding: 14px;
+  text-align: center;
+}
+
+/* FLOATING CARDS */
+.homepage-card.float {
+  position: absolute;
+  animation: float 7s ease-in-out infinite;
+}
+
+.homepage-card.float.top {
+  top: -40px;
+  right: -30px;
+}
+
+.homepage-card.float.left {
+  bottom: -40px;
+  left: -40px;
+}
+
+.homepage-card.float.right {
+  top: 40%;
+  right: -60px;
+}
+
+/* =======================
+   ANIMATION
+   ======================= */
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-20px);
+  }
+}
+
+/* =======================
+   RESPONSIVE
+   ======================= */
+@media (max-width: 900px) {
+  .homepage-hero-content {
+    grid-template-columns: 1fr;
+  }
+
+  .homepage-hero {
+    padding: 60px 30px;
+  }
+
+  .homepage-nav-links {
+    display: none;
+  }
+
+  .homepage-nav-container {
+    padding: 20px 30px;
+  }
+}

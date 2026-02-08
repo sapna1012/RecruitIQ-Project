@@ -135,4 +135,3 @@ export const deleteQuestion = (id, cb) => {
     db.query("DELETE FROM questions WHERE question_id=?", [id], cb);
   });
 };
-

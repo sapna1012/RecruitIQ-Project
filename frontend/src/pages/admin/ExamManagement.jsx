@@ -1,22 +1,25 @@
-<<<<<<< Updated upstream
-=======
 import { useNavigate } from "react-router-dom";
 import { useState, useEffect } from "react";
-import Swal from "sweetalert2";
+import Swal from 'sweetalert2'; 
 import axios from "axios";
 import "./ExamManagement.css";
->>>>>>> Stashed changes
 
-import { useNavigate } from "react-router-dom";
-import "./ExamManagement.css";
 import {
   FaSearch,
   FaFileAlt,
   FaCalendarAlt,
   FaCheckCircle,
   FaUserGraduate,
-} from "react-icons/fa"; // Import icons
+  FaInfoCircle,
+  FaChevronDown,
+  FaChevronUp,
+  FaEdit,
+  FaTrash,
+  FaTimes,
+  FaDownload,
+} from "react-icons/fa";
 
+/* ================= STATS ================= */
 const stats = [
   { label: "Total Exams", value: 4, icon: <FaFileAlt /> },
   { label: "Scheduled", value: 2, icon: <FaCalendarAlt /> },
@@ -24,49 +27,6 @@ const stats = [
   { label: "Total Students", value: 135, icon: <FaUserGraduate /> },
 ];
 
-<<<<<<< Updated upstream
-const exams = [
-  {
-    title: "React.js Advanced Concepts",
-    description:
-      "Comprehensive assessment covering advanced React patterns, hooks, and performance optimization",
-    duration: "60 min",
-    questions: 50,
-    passing: "80%",
-    scheduled: "Jan 22, 2026 10:00 AM",
-    students: 45,
-  },
-  {
-    title: "Data Structures & Algorithms",
-    description:
-      "In-depth evaluation of DSA concepts including trees, graphs, and dynamic programming",
-    duration: "90 min",
-    questions: 40,
-    passing: "75%",
-    scheduled: "Jan 25, 2026 2:00 PM",
-    students: 38,
-  },
-  {
-    title: "Python Programming Basics",
-    description: "Fundamental Python concepts and practical problem-solving",
-    duration: "60 min",
-    questions: 45,
-    passing: "80%",
-    scheduled: "Jan 15, 2026",
-    students: 52,
-  },
-  {
-    title: "Full Stack Development Assessment",
-    description:
-      "Comprehensive test covering frontend, backend, and database concepts",
-    duration: "120 min",
-    questions: 60,
-    passing: "85%",
-    scheduled: "Not scheduled",
-    students: 0,
-  },
-];
-=======
 /* ================= COMPONENT ================= */
 export default function ExamManagement() {
   const navigate = useNavigate();
@@ -83,7 +43,7 @@ export default function ExamManagement() {
     fetchExams();
   }, []);
 
-  const fetchExams = async () => {
+   const fetchExams = async () => {
     try {
       const res = await axios.get("http://localhost:5000/exams");
       setExams(res.data);
@@ -106,7 +66,7 @@ const fetchQuestionsByExam = async (examId) => {
         option_text: opt.option_text || opt, 
       }))
     }));
-
+    
     setQuestions(formattedQuestions);
   } catch (err) {
     console.error("Fetch questions failed", err);
@@ -116,38 +76,41 @@ const fetchQuestionsByExam = async (examId) => {
   }
 };
 
-
   /* ================= DELETE QUESTION ================= */
-  const handleDelete = async (q) => {
-    const questionId = q.question_id; // must exist
-    if (!questionId) return Swal.fire("Error", "Question ID missing", "error");
+/* ================= DELETE QUESTION (Database) ================= */
+const handleDelete = async (q) => {
+  const questionId = q.question_id || q.id; // fallback to id
+  if (!questionId) {
+    console.error("Question ID is missing!", q);
+    return;
+  }
 
-    const confirm = await Swal.fire({
-      title: "Are you sure?",
-      text: "This question will be deleted from the database!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes, delete it!",
-    });
+  const confirm = window.confirm("Are you sure you want to delete this question?");
+  if (!confirm) return;
 
-    if (!confirm.isConfirmed) return;
+  try {
+    await axios.delete(`http://localhost:5000/questions/${questionId}`);
 
-    try {
-      await axios.delete(`http://localhost:5000/questions/${questionId}`);
-      setQuestions((prev) =>
-        prev.filter((quest) => quest.question_id !== questionId)
-      );
-      Swal.fire("Deleted!", "Question deleted successfully.", "success");
-    } catch (err) {
-      console.error("Delete failed:", err);
-      Swal.fire("Error", "Failed to delete question", "error");
-    }
-  };
+    // Update local state
+    setQuestions(prev => prev.filter(quest => (quest.question_id || quest.id) !== questionId));
 
-  /* ================= EDIT QUESTION ================= */
+    Swal.fire("Deleted!", "Question deleted from database.", "success");
+  } catch (err) {
+    console.error("Failed to delete question:", err);
+    Swal.fire("Error", "Failed to delete question from database.", "error");
+  }
+};
+
+
+  /* ================= EDIT QUESTION (AUTOFILL SAFE) ================= */
   const handleEdit = (question) => {
     navigate(`/add-question/${selectedExam.exam_id}`, {
-      state: { questionData: { ...question, options: [...question.options] } },
+      state: {
+        questionData: {
+          ...question,
+          options: [...question.options], // IMPORTANT: clone
+        },
+      },
     });
   };
 
@@ -171,7 +134,7 @@ const fetchQuestionsByExam = async (examId) => {
       link.remove();
     } catch (err) {
       console.error("Download PDF failed", err);
-      Swal.fire("Error", "Failed to download PDF", "error");
+      alert("Failed to download PDF");
     }
   };
 
@@ -179,77 +142,72 @@ const fetchQuestionsByExam = async (examId) => {
   const filteredExams = exams.filter((exam) =>
     exam.title.toLowerCase().includes(searchTerm.toLowerCase())
   );
->>>>>>> Stashed changes
 
-export default function App() {
-    const navigate = useNavigate(); 
   return (
     <div className="page">
       <div className="dashboard">
-        {/* Header */}
+        {/* HEADER */}
         <div className="header">
-          <div>
-            <h1>Exam Management</h1>
-          </div>
+          <h1>Exam Management</h1>
           <div className="us">John Doe</div>
         </div>
 
-        {/* Stats */}
+        {/* STATS */}
         <div className="stats">
           {stats.map((item) => (
             <div className="stat-card" key={item.label}>
               <div className="stat-icon">{item.icon}</div>
-              <p className="stat-label">{item.label}</p>
+              <p>{item.label}</p>
               <h2>{item.value}</h2>
             </div>
           ))}
         </div>
 
-        {/* Exams */}
+        {/* CARD */}
         <div className="card">
           <div className="card-header">
-            <h3>All Exams</h3>
+            <h2>Exam Management</h2>
             <button
               className="primary-btn"
               onClick={() => navigate("/create-exam")}
             >
-              + Create New Exam
+              + Create Exam
             </button>
           </div>
 
-          {/* Search Bar with Icon */}
+          {/* SEARCH */}
           <div className="search-wrapper">
             <FaSearch className="search-icon" />
-            <input className="search-sub" placeholder="Search exams..." />
+            <input
+              className="search-sub"
+              placeholder="Search exams by title..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+            />
           </div>
 
+          {/* TABLE */}
           <table>
             <thead>
               <tr>
-                <th>Exam Title</th>
+                <th>Title</th>
                 <th>Duration</th>
-                <th>Questions</th>
-                <th>Passing %</th>
-                <th>Scheduled</th>
-                <th>Students</th>
+                <th>Marks</th>
+                <th>Info</th>
+                <th>Download</th>
               </tr>
             </thead>
             <tbody>
-              {exams.map((exam) => (
-                <tr key={exam.title}>
+              {filteredExams.map((exam) => (
+                <tr key={exam.exam_id}>
                   <td>
-<<<<<<< Updated upstream
-                    <strong>{exam.title}</strong>
-                    <p className="muted">{exam.description}</p>
-=======
                     <b>{exam.title}</b>
                     <p>{exam.description}</p>
                   </td>
                   <td>{exam.duration} min</td>
                   <td>{exam.total_marks}</td>
                   <td>
-                    <FaInfoCircle
-                      className="info-icon"
+                    <FaInfoCircle className="info-icon"
                       style={{ cursor: "pointer" }}
                       onClick={() => {
                         setSelectedExam(exam);
@@ -263,20 +221,12 @@ export default function App() {
                       style={{ cursor: "pointer" }}
                       onClick={() => handleDownloadPDF(exam)}
                     />
->>>>>>> Stashed changes
                   </td>
-                  <td>{exam.duration}</td>
-                  <td>{exam.questions}</td>
-                  <td>{exam.passing}</td>
-                  <td>{exam.scheduled}</td>
-                  <td>{exam.students}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-<<<<<<< Updated upstream
-=======
 
         {/* ================= POPUP ================= */}
         {selectedExam && (
@@ -290,7 +240,7 @@ export default function App() {
                 />
               </div>
 
-              <div className="popup-body">
+              {/* <div className="popup-body">
                 {loading ? (
                   <p>Loading questions...</p>
                 ) : questions.length > 0 ? (
@@ -302,17 +252,16 @@ export default function App() {
                         </span>
 
                         <div className="question-actions">
-                          {/* Edit */}
                           <FaEdit
                             className="action-icon edit"
                             onClick={() => handleEdit(q)}
                           />
-                          {/* Delete */}
                           <FaTrash
                             className="action-icon delete"
-                            onClick={() => handleDelete(q)}
+                            onClick={() =>
+                              handleDelete(q.question_id)
+                            }
                           />
-                          {/* Expand/Collapse */}
                           {openIndex === index ? (
                             <FaChevronUp
                               onClick={() => setOpenIndex(null)}
@@ -325,22 +274,28 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Options */}
-                      {openIndex === index && q.options && (
+                      {openIndex === index && (
                         <div className="options-box">
-                          {q.options
-                            .sort((a, b) => a.option_number - b.option_number)
+                          {[...q.options]
+                            .sort(
+                              (a, b) =>
+                                a.option_number -
+                                b.option_number
+                            )
                             .map((opt) => (
                               <div
                                 key={opt.option_number}
                                 className={
-                                  opt.option_number === q.correct_option
+                                  opt.option_number ===
+                                  q.correct_option
                                     ? "correct-option"
                                     : ""
                                 }
                               >
-                                {String.fromCharCode(64 + opt.option_number)}.{" "}
-                                {opt.option_text}
+                                {String.fromCharCode(
+                                  64 + opt.option_number
+                                )}
+                                . {opt.option_text}
                               </div>
                             ))}
                         </div>
@@ -355,16 +310,81 @@ export default function App() {
                   className="primary-btn"
                   style={{ marginTop: "16px" }}
                   onClick={() =>
-                    navigate(`/add-question/${selectedExam.exam_id}`)
+                    navigate(
+                      `/add-question/${selectedExam.exam_id}`
+                    )
                   }
                 >
                   + Add Question
                 </button>
-              </div>
+              </div> */}
+              <div className="popup-body">
+  {loading ? (
+    <p>Loading questions...</p>
+  ) : questions.length > 0 ? (
+    questions.map((q, index) => (
+      <div key={q.question_id} className="question-card">
+        <div className="question-row">
+          <span>
+            {index + 1}. {q.question_text}
+          </span>
+
+          <div className="question-actions">
+            {/* Edit question */}
+            <FaEdit
+              className="action-icon edit"
+              onClick={() => handleEdit(q)}
+            />
+
+            {/* DELETE question */}
+           <FaTrash
+  className="action-icon delete"
+  onClick={() => handleDelete(q)}
+/>
+
+
+            {/* Expand / Collapse */}
+            {openIndex === index ? (
+              <FaChevronUp onClick={() => setOpenIndex(null)} />
+            ) : (
+              <FaChevronDown onClick={() => setOpenIndex(index)} />
+            )}
+          </div>
+        </div>
+
+        {/* Options list */}
+        {openIndex === index && (
+          <div className="options-box">
+            {[...q.options]
+              .sort((a, b) => a.option_number - b.option_number)
+              .map((opt) => (
+                <div
+                  key={opt.option_number}
+                  className={opt.option_number === q.correct_option ? "correct-option" : ""}
+                >
+                  {String.fromCharCode(64 + opt.option_number)}. {opt.option_text}
+                </div>
+              ))}
+          </div>
+        )}
+      </div>
+    ))
+  ) : (
+    <p>No questions found</p>
+  )}
+
+  <button
+    className="primary-btn"
+    style={{ marginTop: "16px" }}
+    onClick={() => navigate(`/add-question/${selectedExam.exam_id}`)}
+  >
+    + Add Question
+  </button>
+</div>
+
             </div>
           </div>
         )}
->>>>>>> Stashed changes
       </div>
     </div>
   );

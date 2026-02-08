@@ -10,6 +10,8 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 20px;
+  padding-bottom: 20px;
+  padding-top: 20px;
 }
 
 .stat-card {
@@ -57,7 +59,7 @@
 .trend.down { color: #ef4444; }
 
 /* Dashboard */
-.dashboard-main {}
+/* .dashboard-main {} */
 
 .charts {
   display: grid;

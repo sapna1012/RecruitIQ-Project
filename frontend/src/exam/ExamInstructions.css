@@ -1,0 +1,104 @@
+.exam-wrapper {
+  max-width: 900px;
+  margin: auto;
+  padding: 40px 20px;
+  font-family: "Poppins", sans-serif;
+}
+
+.exam-titles {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 600;
+}
+
+.exam-subtitle {
+  text-align: center;
+  color: #64748b;
+  margin-bottom: 30px;
+}
+
+.card {
+  background: #fff;
+  padding: 20px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  box-shadow: 0 10px 25px rgba(0,0,0,0.06);
+}
+
+.exam-details {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 15px;
+}
+
+.detail-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #f8fafc;
+  padding: 15px;
+  border-radius: 12px;
+  width: 30%;
+}
+
+.detail-box span {
+  font-size: 26px;
+}
+
+.instructions {
+  list-style: none;
+  padding: 0;
+}
+
+.instructions li {
+  margin-bottom: 10px;
+  color: #334155;
+}
+
+.warning-box {
+  background: #fff5f5;
+  border: 1px solid #fecaca;
+  padding: 20px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+}
+
+.warning-box h3 {
+  color: #dc2626;
+}
+
+.warning-box ul {
+  margin-top: 10px;
+  padding-left: 20px;
+}
+
+.confirm-box {
+  margin-bottom: 20px;
+}
+
+.exam-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 15px;
+}
+
+.btn {
+  padding: 10px 20px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+}
+
+.btn.cancel {
+  background: #e5e7eb;
+}
+
+.btn.start {
+  background: #6366f1;
+  color: white;
+}
+
+.btn.start:disabled {
+  background: #c7d2fe;
+  cursor: not-allowed;
+}
