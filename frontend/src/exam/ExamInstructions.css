@@ -1,23 +1,28 @@
-.exam-wrapper {
+/* ========================
+   EXAM INSTRUCTIONS ONLY
+======================== */
+
+.ei-wrapper {
   max-width: 900px;
   margin: auto;
   padding: 40px 20px;
   font-family: "Poppins", sans-serif;
 }
 
-.exam-titles {
+.ei-title {
   text-align: center;
   font-size: 28px;
   font-weight: 600;
 }
 
-.exam-subtitle {
+.ei-subtitle {
   text-align: center;
   color: #64748b;
   margin-bottom: 30px;
 }
 
-.card {
+/* CARD */
+.ei-card {
   background: #fff;
   padding: 20px;
   border-radius: 14px;
@@ -25,37 +30,40 @@
   box-shadow: 0 10px 25px rgba(0,0,0,0.06);
 }
 
-.exam-details {
+/* DETAILS */
+.ei-details {
   display: flex;
-  justify-content: space-between;
+  gap: 15px;
   margin-top: 15px;
+  flex-wrap: wrap;
 }
 
-.detail-box {
+.ei-detail-box {
+  flex: 1;
+  min-width: 200px;
   display: flex;
-  align-items: center;
   gap: 10px;
-  background: #f8fafc;
   padding: 15px;
+  background: #f8fafc;
   border-radius: 12px;
-  width: 30%;
 }
 
-.detail-box span {
+.ei-detail-box span {
   font-size: 26px;
 }
 
-.instructions {
-  list-style: none;
-  padding: 0;
+/* INSTRUCTIONS */
+.ei-instructions {
+  padding-left: 18px;
 }
 
-.instructions li {
+.ei-instructions li {
   margin-bottom: 10px;
   color: #334155;
 }
 
-.warning-box {
+/* WARNING */
+.ei-warning {
   background: #fff5f5;
   border: 1px solid #fecaca;
   padding: 20px;
@@ -63,42 +71,59 @@
   margin-bottom: 20px;
 }
 
-.warning-box h3 {
+.ei-warning h3 {
   color: #dc2626;
 }
 
-.warning-box ul {
-  margin-top: 10px;
-  padding-left: 20px;
-}
-
-.confirm-box {
+/* CONFIRM */
+.ei-confirm {
   margin-bottom: 20px;
 }
 
-.exam-actions {
+/* ACTIONS */
+.ei-actions {
   display: flex;
   justify-content: flex-end;
   gap: 15px;
 }
 
-.btn {
+.ei-btn {
   padding: 10px 20px;
   border-radius: 10px;
   border: none;
   cursor: pointer;
+  font-size: 15px;
 }
 
-.btn.cancel {
+.ei-cancel {
   background: #e5e7eb;
 }
 
-.btn.start {
+.ei-start {
   background: #6366f1;
-  color: white;
+  color: #fff;
 }
 
-.btn.start:disabled {
+.ei-start:disabled {
   background: #c7d2fe;
   cursor: not-allowed;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .ei-title {
+    font-size: 22px;
+  }
+
+  .ei-details {
+    flex-direction: column;
+  }
+
+  .ei-actions {
+    flex-direction: column;
+  }
+
+  .ei-btn {
+    width: 100%;
+  }
 }

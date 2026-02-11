@@ -34,7 +34,7 @@ function Login() {
         {/* RIGHT FORM SIDE */}
         <div className="card-right">
           <h2>Login to Recruit IQ</h2>
-          <p className="subtitle">Continue your internship journey</p>
+          <p className="subtitles">Continue your internship journey</p>
 
          
           <form onSubmit={handleSubmit}>

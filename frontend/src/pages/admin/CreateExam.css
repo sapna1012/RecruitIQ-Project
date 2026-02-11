@@ -14,20 +14,21 @@
   padding: 40px;
   border-radius: 12px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-  width: 400px;
+  width: 500px;
 }
 
 .create-exam-card h2 {
   text-align: center;
-  margin-bottom: 25px;
+  /* margin-bottom: 10px; */
   color: #1f3c88;
+  margin-top: 0px;
 }
 
 /* Form groups */
 .form-group {
   display: flex;
   flex-direction: column;
-  margin-bottom: 20px;
+  margin-bottom: 10px;
 }
 
 .form-group label {
@@ -78,4 +79,48 @@
 
 .submit-btn:hover {
   background-color: #0d255c;
+}
+
+/* Dropdowns styling (last two fields) */
+.create-exam-card select {
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  font-size: 15px;
+  transition: all 0.2s ease;
+  background-color: #f9f9f9;
+  appearance: none; /* removes default arrow for modern look */
+}
+
+.create-exam-card select:focus {
+  border-color: #1f3c88;
+  box-shadow: 0 0 5px rgba(31, 60, 136, 0.3);
+  outline: none;
+}
+
+/* Special background for last dropdowns */
+.create-exam-card .form-group select:last-of-type {
+  background-color: #e6f0ff; /* subtle blue highlight */
+  border-color: #1f3c88;
+}
+
+/* New Domain Input when visible */
+.create-exam-card .form-group input[type="text"] {
+  background-color: #fff7e6;
+  border: 1px solid #ff9800;
+  transition: all 0.2s ease;
+}
+
+.create-exam-card .form-group input[type="text"]:focus {
+  border-color: #ff9800;
+  box-shadow: 0 0 5px rgba(255, 152, 0, 0.3);
+  outline: none;
+}
+
+/* Add arrow icon for select (optional for styling) */
+.create-exam-card select {
+  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2210%22%20height%3D%227%22%20viewBox%3D%220%200%2010%207%22%20fill%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cpath%20d%3D%22M0%201L5%206L10%201%22%20stroke%3D%22%23333%22%20stroke-width%3D%222%22/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 10px 7px;
 }

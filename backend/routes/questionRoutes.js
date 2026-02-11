@@ -56,6 +56,10 @@
 // });
 
 // export default router;
+// 
+
+//New Version of Code
+// routes/questionRoutes.js
 import express from "express";
 import {
   addQuestion,
@@ -66,38 +70,86 @@ import {
 
 const router = express.Router();
 
-/* ADD QUESTION */
-router.post("/", (req, res) => {
-  const { exam_id, question_text, options, correct_option } = req.body;
-  addQuestion(exam_id, question_text, options, correct_option, (err, data) => {
-    if (err) return res.status(500).json(err);
-    res.status(201).json(data);
-  });
+// Add question
+router.post("/", async (req, res) => {
+  try {
+    const { exam_id, question_text, options, correct_option } = req.body;
+
+    const questionId = await addQuestion(exam_id, question_text, options, correct_option);
+
+    res.status(201).json({
+      message: "Question added successfully",
+      questionId
+    });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to add question" });
+  }
 });
 
-/* GET QUESTIONS BY EXAM */
-router.get("/:examId", (req, res) => {
-  getQuestionsByExam(req.params.examId, (err, data) => {
-    if (err) return res.status(500).json(err);
-    res.json(data);
-  });
+// Get questions by exam
+router.get("/:examId", async (req, res) => {
+  try {
+    const { examId } = req.params;
+
+    const results = await getQuestionsByExam(examId);
+
+    const questionsMap = {};
+
+    results.forEach(row => {
+      if (!questionsMap[row.question_id]) {
+        questionsMap[row.question_id] = {
+          question_id: row.question_id,
+          question_text: row.question_text,
+          correct_option: row.correct_option,
+          options: []
+        };
+      }
+
+      questionsMap[row.question_id].options.push({
+        option_number: row.option_number,
+        option_text: row.option_text
+      });
+    });
+
+    res.json(Object.values(questionsMap));
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Error fetching questions" });
+  }
 });
 
-/* UPDATE QUESTION */
-router.put("/:id", (req, res) => {
-  const { question_text, correct_option, options } = req.body;
-  updateQuestion(req.params.id, question_text, correct_option, options, (err) => {
-    if (err) return res.status(500).json(err);
+// Update question
+router.put("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { question_text, correct_option, options } = req.body;
+
+    await updateQuestion(id, question_text, correct_option, options);
+
     res.json({ message: "Question updated successfully" });
-  });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to update question" });
+  }
 });
 
-/* DELETE QUESTION */
-router.delete("/:id", (req, res) => {
-  deleteQuestion(req.params.id, (err) => {
-    if (err) return res.status(500).json(err);
+// Delete question
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    await deleteQuestion(id);
+
     res.json({ message: "Question deleted successfully" });
-  });
+
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ message: "Failed to delete question" });
+  }
 });
 
 export default router;

@@ -2,7 +2,7 @@ import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import axios from "axios";
 import "./AddQuestion.css";
-import Swal from 'sweetalert2';
+import Swal from "sweetalert2";
 
 function AddQuestion() {
   const { examId } = useParams();
@@ -11,63 +11,73 @@ function AddQuestion() {
   const [options, setOptions] = useState(["", "", "", ""]);
   const [correct, setCorrect] = useState(1);
   const [questionList, setQuestionList] = useState([]);
-  const [editIndex, setEditIndex] = useState(null); // Which question is being edited
+  const [editIndex, setEditIndex] = useState(null);
 
-  // Load questions from DB on component mount
+  // Load questions
   useEffect(() => {
-    axios.get(`http://localhost:5000/questions/${examId}`)
+    axios
+      .get(`http://localhost:5000/questions/${examId}`)
       .then(res => setQuestionList(res.data))
       .catch(err => console.error(err));
   }, [examId]);
 
-  // Add or update question
+  // Add or Update
   const submitQuestion = async () => {
     if (!question || options.some(opt => opt.trim() === "")) {
-      Swal.fire({
-        icon: "error",
-        title: "Oops...",
-        text: "Please fill all fields",
-      });
+      Swal.fire("Oops...", "Please fill all fields", "error");
       return;
     }
 
     try {
       if (editIndex !== null) {
-        // ✅ UPDATE QUESTION
         const q = questionList[editIndex];
-        await axios.put(`http://localhost:5000/questions/${q.id}`, {
+
+        await axios.put(`http://localhost:5000/questions/${q.question_id}`, {
           question_text: question,
           options,
           correct_option: correct
         });
 
-        // Update UI after DB confirms
         const updatedList = [...questionList];
         updatedList[editIndex] = {
           ...q,
           question_text: question,
-          options,
-          correct_option: correct
+          correct_option: correct,
+          options: options.map((text, i) => ({
+            option_number: i + 1,
+            option_text: text
+          }))
         };
+
         setQuestionList(updatedList);
         setEditIndex(null);
-
         Swal.fire("Updated!", "Question updated in database.", "success");
-
       } else {
-        // ✅ ADD NEW QUESTION
-        const res = await axios.post("http://localhost:5000/questions", {
-          exam_id: examId,
-          question_text: question,
-          options,
-          correct_option: correct
-        });
+  const res = await axios.post("http://localhost:5000/questions", {
+    exam_id: examId,
+    question_text: question,
+    options,
+    correct_option: correct
+  });
 
-        setQuestionList([...questionList, res.data]);
-        Swal.fire("Added!", "Question added to database.", "success");
-      }
+  // ✅ FIX: construct question object manually
+  setQuestionList([
+    ...questionList,
+    {
+      question_id: res.data.questionId,
+      question_text: question,
+      correct_option: correct,
+      options: options.map((text, i) => ({
+        option_number: i + 1,
+        option_text: text
+      }))
+    }
+  ]);
 
-      // Reset form
+  Swal.fire("Added!", "Question added to database.", "success");
+}
+
+
       setQuestion("");
       setOptions(["", "", "", ""]);
       setCorrect(1);
@@ -78,51 +88,44 @@ function AddQuestion() {
     }
   };
 
-  // Delete question
+  // Delete
   const handleDelete = (index) => {
     const q = questionList[index];
 
     Swal.fire({
-      title: 'Are you sure?',
+      title: "Are you sure?",
       text: "This question will be deleted!",
-      icon: 'warning',
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#4f46e5',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete it!'
+      confirmButtonColor: "#4f46e5",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes, delete it!"
     }).then(async (result) => {
       if (result.isConfirmed) {
-        try {
-          await axios.delete(`http://localhost:5000/questions/${q.id}`);
-          setQuestionList(questionList.filter((_, i) => i !== index));
-          Swal.fire("Deleted!", "Question deleted from database.", "success");
-        } catch (err) {
-          console.error(err);
-          Swal.fire("Error", "Failed to delete question from database", "error");
-        }
+        await axios.delete(`http://localhost:5000/questions/${q.question_id}`);
+        setQuestionList(questionList.filter((_, i) => i !== index));
+        Swal.fire("Deleted!", "Question deleted from database.", "success");
       }
     });
   };
 
-  // Load question data into form for editing
+  // Edit
   const handleEdit = (index) => {
     const q = questionList[index];
     setQuestion(q.question_text);
-    setOptions(q.options);
+    setOptions(q.options.map(o => o.option_text)); // ✅ FIX
     setCorrect(q.correct_option);
     setEditIndex(index);
   };
 
   return (
     <div className="add-question-page">
-      {/* ===== Question Form ===== */}
       <div className="question-card">
         <h2>{editIndex !== null ? "Edit Question" : "Add Questions"}</h2>
-        <p className="subtitle">Exam ID: {examId}</p>
+        {/* <p className="subtitle">Exam ID: {examId}</p> */}
 
         <label>Question</label>
         <textarea
-          placeholder="Enter your question here..."
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
@@ -132,7 +135,6 @@ function AddQuestion() {
             <div key={i} className="option-row">
               <input
                 type="text"
-                placeholder={`Option ${i + 1}`}
                 value={opt}
                 onChange={(e) => {
                   const newOpt = [...options];
@@ -158,24 +160,24 @@ function AddQuestion() {
         </button>
       </div>
 
-      {/* ===== Preview Questions ===== */}
       <div className="preview-card">
         <h3>Added Questions</h3>
-        {questionList.length === 0 && <p className="muted">No questions added yet</p>}
 
         {questionList.map((q, index) => (
-          <div key={q.id} className="preview-question">
+          <div key={q.question_id} className="preview-question">
             <strong>Q{index + 1}: {q.question_text}</strong>
 
             <ul>
               {q.options.map((opt, i) => (
-                <li key={i} className={q.correct_option === i + 1 ? "correct" : ""}>
-                  {String.fromCharCode(65 + i)}. {opt}
+                <li
+                  key={opt.option_number}
+                  className={q.correct_option === i + 1 ? "correct" : ""}
+                >
+                  {String.fromCharCode(65 + i)}. {opt.option_text}
                 </li>
               ))}
             </ul>
 
-            {/* Edit & Delete Buttons */}
             <div className="question-actions">
               <button className="edit-btn" onClick={() => handleEdit(index)}>✏️ Edit</button>
               <button className="delete-btn" onClick={() => handleDelete(index)}>🗑️ Delete</button>

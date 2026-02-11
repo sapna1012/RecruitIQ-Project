@@ -1,95 +1,122 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import axios from "axios";
 import "./ExamInstructions.css";
 
-function ExamInstructions() {
-  const [checked, setChecked] = useState(false);
+export default function ExamInstructions() {
+  const { examId } = useParams();
   const navigate = useNavigate();
 
+  const [checked, setChecked] = useState(false);
+  const [exam, setExam] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  const student = JSON.parse(localStorage.getItem("student"));
+  const studentId = student?.student_id;
+
+  useEffect(() => {
+    if (!studentId) return;
+
+    axios
+      .get(`http://localhost:5000/api/students/${studentId}/exams`)
+      .then(res => {
+        const foundExam = res.data.find(
+          e => e.exam_id === parseInt(examId)
+        );
+        if (foundExam) setExam(foundExam);
+      })
+      .finally(() => setLoading(false));
+  }, [studentId, examId]);
+
+  if (loading) return <p>Loading exam details...</p>;
+  if (!exam) return <p>Exam not found</p>;
+
   return (
-    <div className="exam-wrapper">
-      <h1 className="exam-titles">React.js Advanced Concepts</h1>
-      <p className="exam-subtitle">
+    <div className="ei-wrapper">
+      <h1 className="ei-title">{exam.title}</h1>
+      <p className="ei-subtitle">
         Please read the instructions carefully before starting
       </p>
 
       {/* EXAM DETAILS */}
-      <div className="card">
+      <div className="ei-card">
         <h3>Exam Details</h3>
-        <div className="exam-details">
-          <div className="detail-box">
+        <div className="ei-details">
+          <div className="ei-detail-box">
             <span>⏱</span>
             <div>
               <p>Duration</p>
-              <strong>60 Minutes</strong>
+              <strong>{exam.duration} Minutes</strong>
             </div>
           </div>
 
-          <div className="detail-box">
+          <div className="ei-detail-box">
             <span>📘</span>
             <div>
               <p>Total Questions</p>
-              <strong>50 Questions</strong>
+              <strong>{exam.total_questions || "N/A"}</strong>
             </div>
           </div>
 
-          <div className="detail-box">
+          <div className="ei-detail-box">
             <span>🎯</span>
             <div>
               <p>Passing Score</p>
-              <strong>80%</strong>
+              <strong>{exam.passing_score || "N/A"}%</strong>
             </div>
           </div>
         </div>
       </div>
 
-      {/* GENERAL INSTRUCTIONS */}
-      <div className="card">
+      {/* INSTRUCTIONS */}
+      <div className="ei-card">
         <h3>General Instructions</h3>
-        <ul className="instructions">
-          <li>✔ The exam consists of 50 multiple-choice questions</li>
-          <li>✔ You have 60 minutes to complete the exam</li>
-          <li>✔ Each question carries equal marks</li>
-          <li>✔ You can navigate between questions</li>
-          <li>✔ Use “Flag” to mark questions for review</li>
-          <li>✔ Answers can be changed before submission</li>
-          <li>✔ Exam auto-submits when time runs out</li>
-          <li>✔ Minimum 80% required to qualify</li>
+        <ul className="ei-instructions">
+          <li>✔ Multiple-choice questions</li>
+          <li>✔ {exam.duration} minutes total time</li>
+          <li>✔ Equal marks for each question</li>
+          <li>✔ Navigation allowed</li>
+          <li>✔ Mark questions for review</li>
+          <li>✔ Auto submit on timeout</li>
+          <li>✔ {exam.passing_score || 0}% required to pass</li>
         </ul>
       </div>
 
       {/* WARNINGS */}
-      <div className="warning-box">
-        <h3>⚠ Important Rules & Warnings</h3>
+      <div className="ei-warning">
+        <h3>⚠ Important Rules</h3>
         <ul>
-          <li>Do not switch tabs or minimize the browser</li>
-          <li>Webcam may be monitored for proctoring</li>
-          <li>No copying, screenshots, or screen sharing</li>
-          <li>Ensure stable internet connection</li>
+          <li>No tab switching</li>
+          <li>No screenshots</li>
+          <li>Stable internet required</li>
         </ul>
       </div>
 
-      {/* CONFIRMATION */}
-      <div className="confirm-box">
+      {/* CONFIRM */}
+      <div className="ei-confirm">
         <label>
           <input
             type="checkbox"
             checked={checked}
             onChange={() => setChecked(!checked)}
           />
-          I have read and understood all instructions
+          I have read all instructions
         </label>
       </div>
 
-      {/* ACTION BUTTONS */}
-      <div className="exam-actions">
-        <button className="btn cancel" onClick={() => navigate("/")}>
+      {/* ACTIONS */}
+      <div className="ei-actions">
+        <button
+          className="ei-btn ei-cancel"
+          onClick={() => navigate("/")}
+        >
           Cancel
         </button>
+
         <button
-          className="btn start"
+          className="ei-btn ei-start"
           disabled={!checked}
-          onClick={() => navigate("/exam/start")}
+          onClick={() => navigate(`/exam/start/${examId}`)}
         >
           Start Exam
         </button>
@@ -97,5 +124,3 @@ function ExamInstructions() {
     </div>
   );
 }
-
-export default ExamInstructions;

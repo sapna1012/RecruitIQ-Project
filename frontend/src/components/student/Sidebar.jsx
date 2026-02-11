@@ -14,7 +14,7 @@ import { NavLink } from "react-router-dom";
 export default function Sidebar() {
   const menu = [
     { name: "Overview", icon: <FaHome />, path: "/" },
-    { name: "My Exams", icon: <FaClipboardList />, path: "/exams" },
+    { name: "My Exams", icon: <FaClipboardList />, path: "/student-exam" },
     { name: "Interviews", icon: <FaCalendarCheck />, path: "/interviews" },
     { name: "Internships", icon: <FaBriefcase />, path: "/internships" },
     { name: "Certificates", icon: <FaCertificate />, path: "/certificates" },

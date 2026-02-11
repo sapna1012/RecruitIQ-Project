@@ -140,7 +140,7 @@ th, td {
 
 .info-icon {
   font-size: 18px;
-  color: #dee33b; /* blue */
+  color: #2f8735; /* blue */
   cursor: pointer;
   transition: transform 0.2s ease, color 0.2s ease;
 }
@@ -164,7 +164,7 @@ th, td {
 
 /* Info icon */
 .info-icon {
-  color: #2563eb;
+  color: #fd7e14;
   cursor: pointer;
   font-size: 16px;
 }
@@ -242,6 +242,21 @@ th, td {
 .option {
   padding: 4px 0;
   border-bottom: 1px dashed #e5e7eb;
+}
+
+.print-btn {
+  background: none;       /* No background */
+  border: none;           /* No border */
+  cursor: pointer;        /* Pointer on hover */
+  font-size: 1.0rem;      /* Icon size */
+  color: #007bff;         /* Icon color (blue) */
+  padding: 4px;           /* Small padding */
+  transition: transform 0.2s, color 0.2s; /* Smooth hover effect */
+}
+
+.print-btn:hover {
+  color: #0056b3;         /* Darker blue on hover */
+  transform: scale(1.2);  /* Slightly bigger on hover */
 }
 
 /* Responsive Media Queries */

@@ -1,17 +1,17 @@
 // db.js
-import mysql from "mysql2";
+import mysql from "mysql2/promise";
 
-const db = mysql.createConnection({
+const db = await mysql.createPool({
   host: "localhost",
   user: "root",
-  password: "root123",   // your MySQL password
+  password: "root123",
   database: "exam_system",
-  port: 3306         // change if your MySQL uses 3306
+  port: 3306,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
 });
 
-db.connect(err => {
-  if (err) console.log("DB Connection Error:", err);
-  else console.log("MySQL Connected ✅");
-});
+console.log("MySQL Pool Connected ✅");
 
 export default db;

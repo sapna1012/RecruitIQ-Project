@@ -17,6 +17,7 @@ import {
   FaTrash,
   FaTimes,
   FaDownload,
+ FaPrint
 } from "react-icons/fa";
 
 /* ================= STATS ================= */
@@ -138,6 +139,82 @@ const handleDelete = async (q) => {
     }
   };
 
+  //print functio..
+const handlePrint = async (exam) => {
+  // ✅ OPEN WINDOW FIRST (important!)
+  const printWindow = window.open("", "_blank", "width=900,height=650");
+
+  if (!printWindow) {
+    alert("Popup blocked! Please allow popups.");
+    return;
+  }
+
+  try {
+    // 1️⃣ Fetch questions
+    const res = await axios.get(
+      `http://localhost:5000/questions/${exam.exam_id}`
+    );
+
+    const questions = res.data.map(q => ({
+      ...q,
+      options: q.options.map((opt, i) => ({
+        option_number: i + 1,
+        option_text: opt.option_text || opt
+      }))
+    }));
+
+    // 2️⃣ Build HTML
+    const questionsHtml = questions.map((q, index) => `
+      <div class="question">
+        <p><b>${index + 1}. ${q.question_text}</b></p>
+        ${q.options.map(opt => `
+          <p class="option">
+            ${String.fromCharCode(64 + opt.option_number)}. ${opt.option_text}
+          </p>
+        `).join("")}
+      </div>
+    `).join("");
+
+    // 3️⃣ Write to window
+    printWindow.document.write(`
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>${exam.title}</title>
+          <style>
+            body { font-family: Arial; padding: 40px; }
+            h1 { text-align: center; }
+            .question { margin-bottom: 16px; }
+            .option { margin-left: 20px; }
+          </style>
+        </head>
+        <body>
+          <h1>${exam.title}</h1>
+          <p><b>Description:</b> ${exam.description}</p>
+          <p><b>Duration:</b> ${exam.duration} minutes</p>
+          <p><b>Total Marks:</b> ${exam.total_marks}</p>
+          <hr />
+          ${questionsHtml}
+          <script>
+            window.onload = function () {
+              window.print();
+            };
+          </script>
+        </body>
+      </html>
+    `);
+
+    printWindow.document.close();
+
+  } catch (err) {
+    console.error("Print failed:", err);
+    printWindow.close();
+    alert("Failed to print questions");
+  }
+};
+
+
+
   /* ================= FILTERED EXAMS ================= */
   const filteredExams = exams.filter((exam) =>
     exam.title.toLowerCase().includes(searchTerm.toLowerCase())
@@ -187,45 +264,71 @@ const handleDelete = async (q) => {
           </div>
 
           {/* TABLE */}
-          <table>
-            <thead>
-              <tr>
-                <th>Title</th>
-                <th>Duration</th>
-                <th>Marks</th>
-                <th>Info</th>
-                <th>Download</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredExams.map((exam) => (
-                <tr key={exam.exam_id}>
-                  <td>
-                    <b>{exam.title}</b>
-                    <p>{exam.description}</p>
-                  </td>
-                  <td>{exam.duration} min</td>
-                  <td>{exam.total_marks}</td>
-                  <td>
-                    <FaInfoCircle className="info-icon"
-                      style={{ cursor: "pointer" }}
-                      onClick={() => {
-                        setSelectedExam(exam);
-                        setOpenIndex(null);
-                        fetchQuestionsByExam(exam.exam_id);
-                      }}
-                    />
-                  </td>
-                  <td>
-                    <FaDownload
-                      style={{ cursor: "pointer" }}
-                      onClick={() => handleDownloadPDF(exam)}
-                    />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+         <table>
+  <thead>
+    <tr>
+      <th>Title</th>
+      <th>Duration</th>
+      <th>Marks</th>
+      <th>Info</th>
+      <th>Print</th>
+      <th>Download</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    {filteredExams.map((exam) => (
+      <tr key={exam.exam_id}>
+        <td>
+          <b>{exam.title}</b>
+          <p>{exam.description}</p>
+        </td>
+
+        <td>{exam.duration} min</td>
+        <td>{exam.total_marks}</td>
+
+        {/* <td>
+          <FaInfoCircle
+            style={{ cursor: "pointer" }}
+            onClick={() => fetchQuestionsByExam(exam.exam_id)}
+          />
+        </td> */}
+
+        <td>
+  <FaInfoCircle
+  className="info-icon"
+    style={{ cursor: "pointer" }}
+    onClick={async () => {
+      setSelectedExam(exam); // ✅ Show popup
+      await fetchQuestionsByExam(exam.exam_id); // ✅ Fetch questions
+    }}
+  />
+</td>
+
+
+        {/* PRINT COLUMN */}
+        <td>
+         <button 
+  className="print-btn" 
+  onClick={() => handlePrint(exam)} 
+  title="Print"
+>
+  <FaPrint />
+</button>
+
+        </td>
+
+        <td>
+          <FaDownload
+            style={{ cursor: "pointer" }}
+            onClick={() => handleDownloadPDF(exam)}
+          />
+        </td>
+      </tr>
+    ))}
+  </tbody>
+</table>
+
         </div>
 
         {/* ================= POPUP ================= */}

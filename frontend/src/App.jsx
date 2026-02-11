@@ -12,7 +12,9 @@ import Login from "./home/Login";
 import ExamInstructions from "./exam/ExamInstructions";
 import ExamStart from "./exam/ExamStart";
 
+
 import "./App.css";
+import ExamResult from "./exam/ExamResult";
 
 function App() {
   return (
@@ -36,6 +38,10 @@ function App() {
         </Route>
 
         <Route>
+                  <Route path="/exam/instructions/:examId" element={<ExamInstructions />} />
+        <Route path="/exam/start/:examId" element={<ExamStart />} />
+        <Route path="/exam-result" element={<ExamResult />} />
+
        <Route path="/exam/instructions" element={<ExamInstructions />} />
 <Route path="/exam/start" element={<ExamStart />} />
 

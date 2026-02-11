@@ -1,94 +1,253 @@
-.exam-page {
-  background: #f8fafc;
-  min-height: 100vh;
-  padding: 30px;
+/* ===== GLOBAL ===== */
+* {
+  box-sizing: border-box;
+  font-family: "Segoe UI", Arial, sans-serif;
 }
 
-.exam-header {
+.exam-wrapper {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5f7fb;
+}
+
+/* ===== HEADER ===== */
+.exam-top {
+  background: #0fa3b1;
+  color: #fff;
+  padding: 10px 20px;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: white;
-  padding: 15px 25px;
-  border-radius: 12px;
-  margin-bottom: 20px;
+}
+
+.student-info {
+  font-size: 13px;
+  opacity: 0.9;
+}
+
+.top-right {
+  display: flex;
+  gap: 12px;
+  align-items: center;
 }
 
 .timer {
-  background: #fee2e2;
-  color: #b91c1c;
-  padding: 6px 14px;
-  border-radius: 20px;
+  background: #ffc107;
+  color: #000;
+  padding: 6px 12px;
+  border-radius: 4px;
   font-weight: bold;
 }
 
-.exam-body {
-  display: flex;
-  gap: 20px;
+.fullscreen-btn {
+  border: none;
+  padding: 6px 10px;
+  cursor: pointer;
+  border-radius: 4px;
 }
 
-.question-card {
-  flex: 3;
-  background: white;
-  padding: 25px;
-  border-radius: 16px;
+/* ===== BODY LAYOUT ===== */
+.exam-body {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 3.5fr 1.2fr; /* question wide, sidebar small */
+  overflow: hidden;
+}
+
+/* ===== LEFT : QUESTION AREA ===== */
+.exam-left {
+  padding: 20px 24px;
+  background: #ffffff;
+  overflow-y: auto;
+}
+
+.question-box {
+  font-size: 17px;
+  margin-bottom: 18px;
 }
 
 .option {
   display: block;
-  margin: 14px 0;
   padding: 10px;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
+  margin-bottom: 10px;
+  background: #f1f3f6;
+  border-radius: 5px;
   cursor: pointer;
 }
 
-.option input {
-  margin-right: 10px;
-}
-
-.nav-buttons {
-  margin-top: 25px;
+/* ===== BOTTOM BUTTON BAR ===== */
+.bottom-bar {
+  margin-top: 30px;
   display: flex;
-  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
-.nav-buttons button {
-  padding: 10px 20px;
-  border-radius: 8px;
+.bottom-bar button {
   border: none;
+  padding: 10px 16px;
+  border-radius: 5px;
   cursor: pointer;
+  font-weight: 600;
 }
 
-.submit-btn {
-  background: #4f46e5;
+.review-btn {
+  background: orange;
+  color: #000;
+}
+
+.clear-btn {
+  background: #e0e0e0;
+}
+
+.save-btn {
+  background: green;
   color: white;
 }
 
-.palette {
-  flex: 1;
-  background: white;
-  padding: 20px;
-  border-radius: 16px;
-}
-
-.palette button {
-  width: 42px;
-  height: 42px;
-  margin: 6px;
-  border-radius: 50%;
-  border: none;
-}
-
-.answered {
-  background: #4f46e5;
-  color: white;
-}
-
-.submitted-screen {
-  height: 100vh;
+/* ===== RIGHT : SIDEBAR ===== */
+.exam-right {
+  border-left: 1px solid #ddd;
+  padding: 12px;
+  background: #f9fafc;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+  overflow-y: auto;
+}
+
+/* ===== LEGEND STRIP ===== */
+.legend-strip {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  font-size: 12px;
+  margin-bottom: 12px;
+}
+
+.legend-item {
+  display: flex;
   align-items: center;
+  gap: 6px;
+}
+
+/* Answered – square */
+.legend-box.answered {
+  width: 16px;
+  height: 16px;
+  background: green;
+}
+
+/* Not answered – circle */
+.legend-box.not-answered {
+  width: 16px;
+  height: 16px;
+  background: red;
+  border-radius: 50%;
+}
+
+/* Not visited – rounded square */
+.legend-box.not-visited {
+  width: 16px;
+  height: 16px;
+  background: #e0e0e0;
+  border-radius: 4px;
+}
+
+/* Marked – triangle */
+.legend-triangle,
+.legend-triangle.marked {
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 16px solid purple;
+}
+
+
+/* ===== QUESTION PALETTE ===== */
+.palette {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ALWAYS SQUARE */
+.palette-item {
+  width: 34px;
+  height: 34px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  cursor: pointer;
+  border: 1px solid #999;
+  background: #f2f2f2;
+}
+
+/* STATES */
+.palette-item.ans {
+  background: #2ecc71;
+  color: #fff;
+}
+
+.palette-item.notans {
+  background: #e74c3c;
+  color: #fff;
+}
+
+.palette-item.mark {
+  background: #9b59b6;
+  color: #fff;
+  border: 2px solid #5e3370;
+}
+
+.palette-item.notvisit {
+  background: #e0e0e0;
+  color: #333;
+}
+
+.palette-item.current {
+  outline: 2px solid #000;
+}
+
+/* ===== SUBMIT ===== */
+.submit-test {
+  margin-top: auto;
+  width: 100%;
+  background: green;
+  color: #fff;
+  padding: 10px;
+  border: none;
+  font-weight: bold;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* ===== RESPONSIVE ===== */
+@media (max-width: 900px) {
+  .exam-body {
+    grid-template-columns: 1fr;
+  }
+
+  .exam-right {
+    border-left: none;
+    border-top: 1px solid #ddd;
+  }
+
+  .palette {
+    grid-template-columns: repeat(8, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .palette {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .bottom-bar {
+    flex-direction: column;
+  }
 }
