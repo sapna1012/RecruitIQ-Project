@@ -7,45 +7,61 @@ import ExamManagement from "./pages/admin/ExamManagement";
 import CreateExam from "./pages/admin/CreateExam";
 import AddQuestion from "./pages/admin/AddQuestion";
 import HomePage from "./home/HomePage";
-import Register from "./home/Register";
-import Login from "./home/Login";
+import StudentRegister from "./home/StudentRegister";
+import LoginStudent from "./home/LoginStudent";
+import LoginAdmin from "./home/LoginAdmin";
 import ExamInstructions from "./exam/ExamInstructions";
 import ExamStart from "./exam/ExamStart";
 
+import RegisterRole from "./home/RegisterRole";
+
+import AdminRegister from "./home/AdminRegister";
+import InterviewerRegister from "./home/InterviewerRegister";
 
 import "./App.css";
+import ProtectedRoute from "./home/ProtectedRoute";
 import ExamResult from "./exam/ExamResult";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-        <Route>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/login" element={<Login />} />
+        {/* Public Routes */}
+        <Route path="/" element={<HomePage />} />
+        <Route path="/register" element={<RegisterRole />} />
+        <Route path="/register/student" element={<StudentRegister />} />
+        <Route path="/register/admin" element={<AdminRegister />} />
+        <Route path="/register/interviewer" element={<InterviewerRegister />} />
+        <Route path="/login/admin" element={<LoginAdmin />} />
+        <Route path="/login/student" element={<LoginStudent />} />
+
+        <Route
+          element={
+            <ProtectedRoute roleRequired="admin">
+              <Layout />
+            </ProtectedRoute>
+          }
+        >
+          <Route path="AdminDashboard" element={<AdminDashboard />} />
+          <Route path="exams" element={<ExamManagement />} />
+          <Route path="create-exam" element={<CreateExam />} />
+          <Route path="add-question/:examId" element={<AddQuestion />} />
         </Route>
-        <Route element={<Layout />}>
-          <Route path="/AdminDashboard" element={<AdminDashboard />} />
 
-          <Route path="/exams" element={<ExamManagement />} />
-          <Route path="/create-exam" element={<CreateExam />} />
-          <Route path="/add-question/:examId" element={<AddQuestion />} />
-        </Route>
+        <Route
+  element={
+    <ProtectedRoute roleRequired="student">
+      <Layout_stud />
+    </ProtectedRoute>
+  }
+>
+  <Route path="StudentDashboard" element={<StudentDashboard />} />
+  <Route path="exam/instructions/:examId" element={<ExamInstructions />} />
+  <Route path="exam/start/:examId" element={<ExamStart />} />
+  <Route path="exam-result" element={<ExamResult />} />
+</Route>
 
-        <Route element={<Layout_stud />}>
-          <Route path="/StudentDashboard" element={<StudentDashboard />} />
-        </Route>
 
-        <Route>
-                  <Route path="/exam/instructions/:examId" element={<ExamInstructions />} />
-        <Route path="/exam/start/:examId" element={<ExamStart />} />
-        <Route path="/exam-result" element={<ExamResult />} />
-
-       <Route path="/exam/instructions" element={<ExamInstructions />} />
-<Route path="/exam/start" element={<ExamStart />} />
-
-        </Route>
       </Routes>
     </BrowserRouter>
   );

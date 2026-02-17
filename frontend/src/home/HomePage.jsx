@@ -37,7 +37,7 @@ export default function HomePage() {
 
               <button
                 className="homepage-btn primary"
-                onClick={() => navigate("/login")}
+                onClick={() => navigate("/register")}
               >
                 Login
               </button>

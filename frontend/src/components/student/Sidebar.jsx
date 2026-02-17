@@ -8,12 +8,19 @@ import {
   FaBriefcase,
   FaCertificate,
   FaCog,
+  FaBars,
+  FaTimes
 } from "react-icons/fa";
 import { NavLink } from "react-router-dom";
+import { useState } from "react";
+
+
+  
 
 export default function Sidebar() {
+  const [collapsed, setCollapsed] = useState(false);
   const menu = [
-    { name: "Overview", icon: <FaHome />, path: "/" },
+    { name: "Overview", icon: <FaHome />, path: "/StudentDashboard" },
     { name: "My Exams", icon: <FaClipboardList />, path: "/student-exam" },
     { name: "Interviews", icon: <FaCalendarCheck />, path: "/interviews" },
     { name: "Internships", icon: <FaBriefcase />, path: "/internships" },
@@ -22,47 +29,57 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="sidebar">
-      {/* HEADER */}
-      <div className="sidebar-header">
-        <div className="logo-container">
-          <img
-            src="images/recuritlogo.png"
-            alt="RecruitIQ Logo"
-            className="logo-img"
-          />
-
-          <h1 className="logo-text">
-            Recruit<span className="logo-iq">IQ</span>
-          </h1>
-        </div>
-
-        <div className="logo-divider"></div>
-      </div>
-
-      {/* MENU */}
-      <nav className="menu">
-        {menu.map((item) => (
-          <NavLink
-            key={item.name}
-            to={item.path}
-            className={({ isActive }) =>
-              `menu-item ${isActive ? "active" : ""}`
-            }
-          >
-            <span className="icon">{item.icon}</span>
-            <span className="menu-text">{item.name}</span>
-          </NavLink>
-        ))}
-      </nav>
-
-      {/* USER */}
-      <div className="user-card">
-        <div className="avatar">JD</div>
-        <div>
-          <p className="user-name">John Doe</p>
-        </div>
-      </div>
-    </aside>
-  );
-}
+     <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
+       {/* HEADER */}
+       <div className="sidebar-header">
+         <div className="logo-container">
+           <img
+             src="images/recuritlogo.png"
+             alt="RecruitIQ Logo"
+             className="logo-img"
+           />
+ 
+           {!collapsed && (
+             <h1 className="logo-text">
+               Recruit<span className="logo-iq">IQ</span>
+             </h1>
+           )}
+         </div>
+ 
+       
+               <button
+         className="collapse-btn"
+         onClick={() => setCollapsed(!collapsed)}
+       >
+         {collapsed ? <FaBars /> : <FaTimes />}
+       </button>
+       </div>
+ 
+       {/* MENU */}
+       <nav className="menu">
+         {menu.map((item) => (
+           <NavLink
+             key={item.name}
+             to={item.path}
+             className={({ isActive }) =>
+               `menu-item ${isActive ? "active" : ""}`
+             }
+           >
+             <span className="icon">{item.icon}</span>
+             {!collapsed && <span className="menu-text">{item.name}</span>}
+           </NavLink>
+         ))}
+       </nav>
+ 
+       {/* USER */}
+       <div className="user-card">
+         <div className="avatar">JD</div>
+         {!collapsed && (
+           <div>
+             <p className="user-name">John Doe</p>
+           </div>
+         )}
+       </div>
+     </aside>
+   );
+ }

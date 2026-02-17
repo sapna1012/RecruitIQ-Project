@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import "./AdminDashboard.css";
 import {
   BarChart,
@@ -29,10 +30,38 @@ const applicantTrend = [
 ];
 
 const stats = [
-  { icon: "👥", title: "Total Applicants", value: "2,847", trend: "+12%", trendType: "up", color: "blue" },
-  { icon: "📈", title: "Average Score", value: "76.4%", trend: "+3.2%", trendType: "up", color: "green" },
-  { icon: "✅", title: "Conversion Rate", value: "18.5%", trend: "+1.8%", trendType: "up", color: "teal" },
-  { icon: "⏱", title: "Avg. Hiring Time", value: "12 days", trend: "-2 days", trendType: "down", color: "orange" },
+  {
+    icon: "👥",
+    title: "Total Applicants",
+    value: "2,847",
+    trend: "+12%",
+    trendType: "up",
+    color: "blue",
+  },
+  {
+    icon: "📈",
+    title: "Average Score",
+    value: "76.4%",
+    trend: "+3.2%",
+    trendType: "up",
+    color: "green",
+  },
+  {
+    icon: "✅",
+    title: "Conversion Rate",
+    value: "18.5%",
+    trend: "+1.8%",
+    trendType: "up",
+    color: "teal",
+  },
+  {
+    icon: "⏱",
+    title: "Avg. Hiring Time",
+    value: "12 days",
+    trend: "-2 days",
+    trendType: "down",
+    color: "orange",
+  },
 ];
 
 const topCandidates = [
@@ -43,15 +72,24 @@ const topCandidates = [
 ];
 
 const interviewsToday = [
-  { name: "Sarah Johnson", time: "10:00 AM", with: "David Kim", type: "Technical" },
+  {
+    name: "Sarah Johnson",
+    time: "10:00 AM",
+    with: "David Kim",
+    type: "Technical",
+  },
   { name: "Michael Chen", time: "2:00 PM", with: "Anna Smith", type: "HR" },
-  { name: "Emily Davis", time: "4:30 PM", with: "John Brown", type: "Technical" },
+  {
+    name: "Emily Davis",
+    time: "4:30 PM",
+    with: "John Brown",
+    type: "Technical",
+  },
 ];
 
 export default function MainContent() {
   return (
     <div className="page">
-   
       {/* Stats Grid */}
       <div className="stats-grid">
         {stats.map((stat) => (
@@ -74,7 +112,10 @@ export default function MainContent() {
           <div className="card">
             <h3>Exam Performance This Week</h3>
             <ResponsiveContainer width="100%" height={280}>
-              <BarChart data={examData} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+              <BarChart
+                data={examData}
+                margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              >
                 <XAxis dataKey="day" />
                 <YAxis />
                 <Tooltip />
@@ -88,11 +129,20 @@ export default function MainContent() {
           <div className="card">
             <h3>Applicant Trend</h3>
             <ResponsiveContainer width="100%" height={280}>
-              <LineChart data={applicantTrend} margin={{ top: 10, right: 30, left: 0, bottom: 0 }}>
+              <LineChart
+                data={applicantTrend}
+                margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+              >
                 <XAxis dataKey="month" />
                 <YAxis />
                 <Tooltip />
-                <Line dataKey="value" stroke="#2563eb" strokeWidth={3} dot={{ r: 5 }} activeDot={{ r: 8 }} />
+                <Line
+                  dataKey="value"
+                  stroke="#2563eb"
+                  strokeWidth={3}
+                  dot={{ r: 5 }}
+                  activeDot={{ r: 8 }}
+                />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -114,7 +164,11 @@ export default function MainContent() {
                     <strong>{c.name}</strong>
                     <p>Score: {c.score}%</p>
                   </div>
-                  <span className={`badge ${c.status === "interview" ? "blue" : "green"}`}>{c.status}</span>
+                  <span
+                    className={`badge ${c.status === "interview" ? "blue" : "green"}`}
+                  >
+                    {c.status}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -144,13 +198,18 @@ export default function MainContent() {
                 AI Insights <span className="beta">Beta</span>
               </h3>
             </div>
-            <div className="alert info">📈 Candidate pool quality improved by 15% this month</div>
-            <div className="alert warning">⚠️ 3 interviews need rescheduling due to conflicts</div>
-            <div className="alert success">✅ Recommended: Expedite offer for Sarah Johnson (94% match)</div>
+            <div className="alert info">
+              📈 Candidate pool quality improved by 15% this month
+            </div>
+            <div className="alert warning">
+              ⚠️ 3 interviews need rescheduling due to conflicts
+            </div>
+            <div className="alert success">
+              ✅ Recommended: Expedite offer for Sarah Johnson (94% match)
+            </div>
           </div>
         </div>
       </div>
     </div>
-   
   );
 }

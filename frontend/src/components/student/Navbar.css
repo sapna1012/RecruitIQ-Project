@@ -1,19 +1,28 @@
 .navbar {
-  position: fixed;                 /* 🔥 STUCK */
+  position: fixed;
   top: 0;
-  left: 260px;                     /* sidebar width */
+  left: 260px;              /* expanded width */
   right: 0;
   height: 64px;
   background: #ffffff;
+
   display: flex;
   align-items: center;
   justify-content: space-between;
+
   padding: 0 24px;
   box-sizing: border-box;
   border-bottom: 1px solid #e5e7eb;
   z-index: 100;
 
   font-family: "Poppins", sans-serif;
+
+  transition: left 0.3s ease;
+}
+
+/* 👇 when sidebar collapses */
+.sidebar.collapsed ~ .navbar {
+  left: 90px;
 }
 
 .page-title {
@@ -65,4 +74,24 @@
   font-size: 14px;
   font-weight: 500;
   color: #0f172a;
+}
+
+
+.dropdown {
+  position: absolute;
+  top: 55px;
+  right: 0;
+  background: white;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  z-index: 100;
+}
+
+.dropdown button {
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: #ef4444;
+  font-weight: 600;
 }

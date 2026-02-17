@@ -1,40 +1,79 @@
 import db from "../db.js";
 
-// Register student
-// export const registerStudent = async (student) => {
-//   const { name, email,phone,branch,college, password, domain_id } = student;
+/* =========================================
+   🔍 Find Student By Email
+========================================= */
+export const findStudentByEmail = async (email) => {
+  const [rows] = await db.query(
+    "SELECT * FROM students WHERE email = ?",
+    [email]
+  );
+  return rows;
+};
 
-//   const [result] = await db.query(
-//     "INSERT INTO students (name, email,phone,branch,college, password, domain_id) VALUES (?, ?, ?, ?)",
-//     [name, email, password, domain_id]
-//   );
-
-//   return result.insertId;
-// };
-
-
+/* =========================================
+   ➕ Register Student
+========================================= */
 export const registerStudent = async (student) => {
-  const { name, email, phone, branch, college,  domain_id,password } = student;
+  const {
+    full_name,
+    email,
+    phone_number,
+    branch,
+    college,
+    domain_id,
+    password_hash,
+  } = student;
 
   const [result] = await db.query(
-    `INSERT INTO students 
-     (name, email, phone, branch, college, domain_id,password)
+    `INSERT INTO students
+     (full_name, email, phone_number, branch, college, domain_id, password_hash)
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [name, email, phone, branch, college, domain_id, password]
+    [
+      full_name,
+      email,
+      phone_number,
+      branch,
+      college,
+      domain_id,
+      password_hash,
+    ]
   );
 
   return result.insertId;
 };
-// Get exams by domain
+export const getStudentById = async (student_id) => {
+  const [rows] = await db.query(
+    "SELECT student_id, full_name, email, domain_id FROM students WHERE student_id = ?",
+    [student_id]
+  );
+  return rows[0];
+};
+
+/* =========================================
+   📘 Get Exams By Domain
+========================================= */
+// export const getExamsByDomain = async (domain_id) => {
+//   const [rows] = await db.query(
+//     `SELECT exam_id FROM domain_exams WHERE domain_id = ?`,
+//     [domain_id]
+//   );
+//   return rows;
+// };
 export const getExamsByDomain = async (domain_id) => {
   const [rows] = await db.query(
-    `SELECT exam_id FROM domain_exams WHERE domain_id = ?`,
+    `SELECT e.exam_id, e.title, e.duration, e.status
+     FROM domain_exams de
+     JOIN exams e ON de.exam_id = e.exam_id
+     WHERE de.domain_id = ?`,
     [domain_id]
   );
   return rows;
 };
 
-// Assign exam to student
+/* =========================================
+   📌 Assign Exam To Student
+========================================= */
 export const assignExamToStudent = async (student_id, exam_id) => {
   await db.query(
     "INSERT INTO exam_assignments (student_id, exam_id) VALUES (?, ?)",
@@ -42,7 +81,9 @@ export const assignExamToStudent = async (student_id, exam_id) => {
   );
 };
 
-// Get assigned exams for student
+/* =========================================
+   📊 Get Student Exams
+========================================= */
 export const getStudentExams = async (student_id) => {
   const [rows] = await db.query(
     `SELECT e.exam_id, e.title, e.duration, ea.status
@@ -54,56 +95,35 @@ export const getStudentExams = async (student_id) => {
   return rows;
 };
 
-// import db from "../db.js";
-// import bcrypt from "bcryptjs";
+/* =========================================
+   🔁 Update Refresh Token (Login / Logout)
+========================================= */
+export const updateStudentRefreshToken = async (
+  student_id,
+  refreshToken
+) => {
+  if (refreshToken === null) {
+    // Logout
+    return await db.query(
+      "UPDATE students SET refresh_token=NULL, status='inactive' WHERE student_id=?",
+      [student_id]
+    );
+  } else {
+    // Login
+    return await db.query(
+      "UPDATE students SET refresh_token=?, last_login=NOW(), status='active' WHERE student_id=?",
+      [refreshToken, student_id]
+    );
+  }
+};
 
-// // ✅ Register student
-// export const registerStudent = async (student) => {
-//   const { name, email, phone, branch, college, domain_id, password } = student;
-
-//   const hashedPassword = await bcrypt.hash(password, 10);
-
-//   const [result] = await db.query(
-//     `INSERT INTO students 
-//      (name, email, phone, branch, college, domain_id, password)
-//      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-//     [name, email, phone, branch, college, domain_id, hashedPassword]
-//   );
-
-//   return result.insertId;
-// };
-
-// // ✅ Get exams by domain (IMPORTANT FIX)
-// export const getExamsByDomain = async (domain_id) => {
-//   const [rows] = await db.query(
-//     `SELECT e.exam_id
-//      FROM domain_exams de
-//      JOIN exams e ON de.exam_id = e.exam_id
-//      WHERE de.domain_id = ?`,
-//     [domain_id]
-//   );
-//   return rows;
-// };
-
-// // ✅ Assign exam safely (no duplicate crash)
-// export const assignExamToStudent = async (student_id, exam_id) => {
-//   await db.query(
-//     `INSERT IGNORE INTO exam_assignments (student_id, exam_id)
-//      VALUES (?, ?)`,
-//     [student_id, exam_id]
-//   );
-// };
-
-// ✅ Get assigned exams (FIXED)
-// Get only exams assigned to this student
-// export const getStudentExams = async (studentId) => {
-//   const [rows] = await db.query(`
-//     SELECT e.exam_id, e.title, e.duration, e.start_time, e.domain_id
-//     FROM exams e
-//     JOIN student_exams se ON e.exam_id = se.exam_id
-//     JOIN students s ON s.student_id = se.student_id
-//     WHERE se.student_id = ?
-//   `, [studentId]);
-
-//   return rows;
-// };
+/* =========================================
+   🔎 Find By Refresh Token
+========================================= */
+export const findStudentByRefreshToken = async (refreshToken) => {
+  const [rows] = await db.query(
+    "SELECT * FROM students WHERE refresh_token = ?",
+    [refreshToken]
+  );
+  return rows;
+};

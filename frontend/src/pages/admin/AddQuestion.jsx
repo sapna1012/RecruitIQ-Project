@@ -1,19 +1,18 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
 import axios from "axios";
-import "./AddQuestion.css";
 import Swal from "sweetalert2";
+import { FaQuestionCircle } from "react-icons/fa"; // Professional icon
+import "./AddQuestion.css";
 
 function AddQuestion() {
   const { examId } = useParams();
-
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", "", "", ""]);
   const [correct, setCorrect] = useState(1);
   const [questionList, setQuestionList] = useState([]);
   const [editIndex, setEditIndex] = useState(null);
 
-  // Load questions
   useEffect(() => {
     axios
       .get(`http://localhost:5000/questions/${examId}`)
@@ -119,13 +118,18 @@ function AddQuestion() {
   };
 
   return (
-    <div className="add-question-page">
+ <div className="add-question-page">
       <div className="question-card">
+        {/* Decorative Icon */}
+        <div className="form-header-icon">
+          <FaQuestionCircle />
+        </div>
+
         <h2>{editIndex !== null ? "Edit Question" : "Add Questions"}</h2>
-        {/* <p className="subtitle">Exam ID: {examId}</p> */}
 
         <label>Question</label>
         <textarea
+          placeholder="Type your question here..."
           value={question}
           onChange={(e) => setQuestion(e.target.value)}
         />
@@ -135,6 +139,7 @@ function AddQuestion() {
             <div key={i} className="option-row">
               <input
                 type="text"
+                placeholder={`Option ${String.fromCharCode(65 + i)}`}
                 value={opt}
                 onChange={(e) => {
                   const newOpt = [...options];

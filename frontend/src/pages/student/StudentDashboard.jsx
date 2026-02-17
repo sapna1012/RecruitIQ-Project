@@ -250,22 +250,42 @@ import {
 } from "lucide-react";
 
 export default function StudentDashboard() {
-    const [exams, setExams] = useState([]);
+  const [student, setStudent] = useState(null);
+  const [exams, setExams] = useState([]);
   const navigate = useNavigate();
 
-
-
-  const student = JSON.parse(localStorage.getItem("student"));
-  const student_id = student?.student_id;
-
+  const [loading, setLoading] = useState(true);
   useEffect(() => {
-    if (!student_id) return;
+  const fetchStudentData = async () => {
+    try {
+      const token = localStorage.getItem("accessToken");
+      if (!token) return navigate("/login/student");
 
-    axios
-      .get(`http://localhost:5000/api/students/${student_id}/exams`)
-      .then(res => setExams(res.data))
-      .catch(err => console.error("Failed to fetch exams:", err));
-  }, [student_id]);
+      // Fetch student info
+      const resStudent = await fetch("http://localhost:5000/api/students/me", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+
+      if (!resStudent.ok) throw new Error("Failed to fetch student data");
+      const studentData = await resStudent.json();
+      setStudent(studentData);
+
+      // Fetch exams for this student
+      const resExams = await fetch(
+        `http://localhost:5000/api/students/${studentData.student_id}/exams`
+      );
+      const examsData = await resExams.json();
+      setExams(examsData);
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  fetchStudentData();
+}, [navigate]);
+
+
+
   return (
     <div className="dashboard">
       {/* Welcome */}

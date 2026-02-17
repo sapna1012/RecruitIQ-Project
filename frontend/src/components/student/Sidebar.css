@@ -11,16 +11,93 @@
   flex-direction: column;
   box-sizing: border-box;
   font-family: "Poppins", sans-serif;
+  transition: width 0.3s ease;
 
   /* ✨ depth */
   box-shadow: 4px 0 12px rgba(0, 0, 0, 0.04);
 }
 
 /* ================= HEADER ================= */
+
 .sidebar-header {
   background: #e0e7ff;
   padding: 10px 14px 8px;
-  position: relative;
+  position: relative;   /* important */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* ================= COLLAPSE MODE ================= */
+
+.sidebar {
+  transition: width 0.3s ease;
+}
+
+.sidebar.collapsed {
+  width: 90px;
+}
+
+/* Center header when collapsed */
+.sidebar.collapsed .sidebar-header {
+  padding: 10px 10px 8px;
+}
+
+/* Hide logo text */
+.sidebar.collapsed .logo-text {
+  display: none;
+}
+
+/* Center logo */
+.sidebar.collapsed .logo-container {
+  justify-content: center;
+}
+
+/* MENU collapse behavior */
+.sidebar.collapsed .menu {
+  padding: 10px 8px;
+  align-items: center;
+}
+
+.sidebar.collapsed .menu-item {
+  justify-content: center;
+  border-radius: 14px;
+  padding: 10px;
+}
+
+.sidebar.collapsed .menu-item:hover {
+  transform: none; /* disable slide animation when collapsed */
+}
+
+/* Hide menu text */
+.sidebar.collapsed .menu-text {
+  display: none;
+}
+
+/* USER CARD collapse */
+.sidebar.collapsed .user-card {
+  justify-content: center;
+  padding: 6px;
+}
+
+.sidebar.collapsed .user-name,
+.sidebar.collapsed .user-role {
+  display: none;
+}
+.collapse-btn {
+  position: absolute;
+  top: 12px;
+  right: 14px;   /* 👈 right corner */
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 18px;
+  color: #0f172a;
+  transition: transform 0.3s ease;
+}
+
+.collapse-btn:hover {
+  transform: scale(1.1);
 }
 
 /* gradient divider (premium look) */

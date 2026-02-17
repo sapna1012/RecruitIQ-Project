@@ -1,8 +1,23 @@
-.main-content {
+/* .main-content {
   padding: 24px;
   background: #f8fafc;
   min-height: 100vh;
   font-family: "Poppins", sans-serif;
+} */
+/* ================= MAIN CONTENT ================= */
+
+.main-content {
+  margin-left: 260px;   /* same as sidebar width */
+  padding: 24px;
+  background: #f8fafc;
+  min-height: 100vh;
+  font-family: "Poppins", sans-serif;
+  transition: margin-left 0.3s ease;
+}
+
+/* When sidebar is collapsed */
+.sidebar.collapsed ~ .main-content {
+  margin-left: 90px;
 }
 
 /* Stats Grid */
@@ -148,6 +163,36 @@
   border-radius: 10px;
   font-size: 12px;
   margin-left: 6px;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.profile-section {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.profile-name {
+  font-weight: 600;
+}
+
+.logout-btn {
+  padding: 6px 14px;
+  border: none;
+  background: #ef4444;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.logout-btn:hover {
+  background: #dc2626;
 }
 
 /* Responsive */

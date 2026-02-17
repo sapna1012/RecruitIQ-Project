@@ -1,3 +1,4 @@
+import { useState } from "react";
 import "./Sidebar.css";
 import {
   FaHome,
@@ -8,12 +9,16 @@ import {
   FaBriefcase,
   FaCertificate,
   FaCog,
+  FaBars,
+  FaTimes
 } from "react-icons/fa";
 import { NavLink } from "react-router-dom";
 
 export default function Sidebar() {
+  const [collapsed, setCollapsed] = useState(false);
+
   const menu = [
-    { name: "Overview", icon: <FaHome />, path: "/" },
+    { name: "Overview", icon: <FaHome />, path: "/AdminDashboard" },
     { name: "Exams", icon: <FaClipboardList />, path: "/exams" },
     { name: "Candidates", icon: <FaUsers />, path: "/candidates" },
     { name: "Interviews", icon: <FaCalendarCheck />, path: "/interviews" },
@@ -24,7 +29,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${collapsed ? "collapsed" : ""}`}>
       {/* HEADER */}
       <div className="sidebar-header">
         <div className="logo-container">
@@ -34,12 +39,21 @@ export default function Sidebar() {
             className="logo-img"
           />
 
-          <h1 className="logo-text">
-            Recruit<span className="logo-iq">IQ</span>
-          </h1>
+          {!collapsed && (
+            <h1 className="logo-text">
+              Recruit<span className="logo-iq">IQ</span>
+            </h1>
+          )}
         </div>
 
-        <div className="logo-divider"></div>
+       
+
+        <button
+  className="collapse-btn"
+  onClick={() => setCollapsed(!collapsed)}
+>
+  {collapsed ? <FaBars /> : <FaTimes />}
+</button>
       </div>
 
       {/* MENU */}
@@ -53,7 +67,7 @@ export default function Sidebar() {
             }
           >
             <span className="icon">{item.icon}</span>
-            <span className="menu-text">{item.name}</span>
+            {!collapsed && <span className="menu-text">{item.name}</span>}
           </NavLink>
         ))}
       </nav>
@@ -61,9 +75,11 @@ export default function Sidebar() {
       {/* USER */}
       <div className="user-card">
         <div className="avatar">JD</div>
-        <div>
-          <p className="user-name">John Doe</p>
-        </div>
+        {!collapsed && (
+          <div>
+            <p className="user-name">John Doe</p>
+          </div>
+        )}
       </div>
     </aside>
   );

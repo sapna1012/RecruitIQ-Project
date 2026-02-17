@@ -4,6 +4,7 @@ import Swal from 'sweetalert2';
 import axios from "axios";
 import "./ExamManagement.css";
 
+
 import {
   FaSearch,
   FaFileAlt,
@@ -222,6 +223,7 @@ const handlePrint = async (exam) => {
 
   return (
     <div className="page">
+      
       <div className="dashboard">
         {/* HEADER */}
         <div className="header">

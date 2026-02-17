@@ -1,0 +1,97 @@
+/* RegisterRole.css */
+
+.rr-page {
+  padding: 40px;
+  text-align: center;
+  background-color: #f9f9f9;
+  min-height: 100vh;
+  font-family: 'Arial', sans-serif;
+}
+
+.rr-title {
+  font-size: 2.5rem;
+  margin-bottom: 30px;
+  color: #333;
+}
+
+.rr-cards {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  align-items: stretch; /* make all cards same height */
+}
+
+.rr-card {
+  background-color: #fff;
+  border-radius: 15px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  padding: 25px;
+  width: 280px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%; /* flex child will stretch with container */
+}
+
+.rr-card:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+}
+
+.rr-icon {
+  font-size: 3rem;
+  margin-bottom: 15px;
+  display: inline-block;
+  color: #6c63ff; /* icon color can be dynamic */
+}
+
+.rr-card-title {
+  font-size: 1.5rem;
+  margin: 10px 0 5px;
+  color: #222;
+}
+
+.rr-card-subtitle {
+  font-size: 1rem;
+  color: #666;
+  margin-bottom: 15px;
+}
+
+.rr-card-desc {
+  font-size: 0.95rem;
+  color: #444;
+  margin-bottom: 15px;
+  flex-grow: 1; /* allows description to take space so button stays at bottom */
+}
+
+.rr-card-features {
+  list-style-type: disc;
+  padding-left: 20px;
+  text-align: left;
+  margin-bottom: 20px;
+}
+
+.rr-card-features li {
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+  color: #555;
+}
+
+.rr-button {
+  background-color: #6c63ff;
+  color: #fff;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.rr-button:hover {
+  background-color: #5750d4;
+}
