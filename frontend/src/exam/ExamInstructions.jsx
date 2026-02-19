@@ -11,22 +11,44 @@ export default function ExamInstructions() {
   const [exam, setExam] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  const student = JSON.parse(localStorage.getItem("student"));
-  const studentId = student?.student_id;
-
   useEffect(() => {
-    if (!studentId) return;
-
-    axios
-      .get(`http://localhost:5000/api/students/${studentId}/exams`)
-      .then(res => {
-        const foundExam = res.data.find(
-          e => e.exam_id === parseInt(examId)
+    const fetchExam = async () => {
+      try {
+        // 1️⃣ Get logged-in student from cookie
+        const studentRes = await axios.get(
+          "http://localhost:5000/api/auth/me",
+          { withCredentials: true }
         );
-        if (foundExam) setExam(foundExam);
-      })
-      .finally(() => setLoading(false));
-  }, [studentId, examId]);
+
+        const studentId = studentRes.data.id;
+
+        // 2️⃣ Get student's exams
+        const examsRes = await axios.get(
+          `http://localhost:5000/api/students/${studentId}/exams`,
+          { withCredentials: true }
+        );
+
+        // 3️⃣ Find selected exam
+        const foundExam = examsRes.data.find(
+          (e) => e.exam_id === parseInt(examId)
+        );
+
+        if (foundExam) {
+          setExam(foundExam);
+        } else {
+          setExam(null);
+        }
+
+      } catch (error) {
+        console.error("Error fetching exam:", error);
+        setExam(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchExam();
+  }, [examId]);
 
   if (loading) return <p>Loading exam details...</p>;
   if (!exam) return <p>Exam not found</p>;

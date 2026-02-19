@@ -24,15 +24,26 @@ function CreateExam() {
 
   // fetch domains for dropdown
   useEffect(() => {
-    axios.get("http://localhost:5000/api/domains")
-      .then(res => setDomains(res.data))
-      .catch(err => console.log(err));
-  }, []);
+  axios.get(
+    "http://localhost:5000/api/domains",
+    {
+      withCredentials: true   // 👈 required for cookies
+    }
+  )
+    .then(res => setDomains(res.data))
+    .catch(err => console.log(err));
+}, []);
 
 
   const submitExam = async () => {
     try {
-      const res = await axios.post("http://localhost:5000/exams", exam);
+      const res = await axios.post(
+  "http://localhost:5000/exams",
+  exam,
+  {
+    withCredentials: true   // 👈 required for cookies
+  }
+);
       const examId = res.data.exam_id;
 
       Swal.fire({

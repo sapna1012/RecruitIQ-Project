@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Swal from "sweetalert2";
 import "./Register.css";
 
 function Register() {
@@ -16,7 +18,7 @@ function Register() {
   });
 
   const [domains, setDomains] = useState([]);
-
+const { setUser } = useAuth();
   // 🔹 Fetch domains
   useEffect(() => {
     fetch("http://localhost:5000/api/domains")
@@ -34,13 +36,17 @@ function Register() {
 
   const handleSubmit = async (e) => {
   e.preventDefault();
+
   try {
-    // 1️⃣ Register
-    const response = await fetch("http://localhost:5000/api/students/register", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formData),
-    });
+    // 1️⃣ Register student
+    const response = await fetch(
+      "http://localhost:5000/api/auth/student/register",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      }
+    );
 
     const data = await response.json();
 
@@ -49,12 +55,19 @@ function Register() {
       return;
     }
 
-    // 2️⃣ Auto-login
-    const loginRes = await fetch("http://localhost:5000/api/auth/student/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: formData.email, password: formData.password }),
-    });
+    // 2️⃣ Auto-login (VERY IMPORTANT → include credentials)
+    const loginRes = await fetch(
+      "http://localhost:5000/api/auth/student/login",
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include", // ✅ REQUIRED
+        body: JSON.stringify({
+          email: formData.email,
+          password: formData.password,
+        }),
+      }
+    );
 
     const loginData = await loginRes.json();
 
@@ -63,11 +76,9 @@ function Register() {
       return;
     }
 
-    // 3️⃣ Save token + student info
-    localStorage.setItem("token", loginData.accessToken);
-    localStorage.setItem("student", JSON.stringify(loginData.student));
-
-    // 4️⃣ Navigate
+    // ✅ No localStorage needed
+    // Cookies are automatically saved by browser
+setUser(data.user);
     navigate("/StudentDashboard");
 
   } catch (error) {

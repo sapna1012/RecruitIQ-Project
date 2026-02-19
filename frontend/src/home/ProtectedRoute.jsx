@@ -1,28 +1,42 @@
+import { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { jwtDecode } from "jwt-decode";
 
 export default function ProtectedRoute({ children, roleRequired }) {
-  const token = localStorage.getItem("accessToken");
+  const [isAuthorized, setIsAuthorized] = useState(null);
 
-  if (!token) {
-    return <Navigate to="/login/student" replace />;
-  }
+  useEffect(() => {
+    const verifyUser = async () => {
+      try {
+        const res = await fetch(
+          "http://localhost:5000/api/auth/me",
+          {
+            method: "GET",
+            credentials: "include", // ✅ IMPORTANT
+          }
+        );
 
-  try {
-    const decoded = jwtDecode(token);
+        if (!res.ok) {
+          setIsAuthorized(false);
+          return;
+        }
 
-    if (decoded.exp * 1000 < Date.now()) {
-      localStorage.removeItem("accessToken");
-      return <Navigate to="/login/student" replace />;
-    }
+        const data = await res.json();
 
-    if (roleRequired && decoded.role !== roleRequired) {
-      return <Navigate to="/" replace />;
-    }
+        if (roleRequired && data.role !== roleRequired) {
+          setIsAuthorized(false);
+        } else {
+          setIsAuthorized(true);
+        }
 
-    return children;
-  } catch (error) {
-    localStorage.removeItem("accessToken");
-    return <Navigate to="/login/student" replace />;
-  }
+      } catch (err) {
+        setIsAuthorized(false);
+      }
+    };
+
+    verifyUser();
+  }, [roleRequired]);
+
+  if (isAuthorized === null) return <div>Loading...</div>;
+
+  return isAuthorized ? children : <Navigate to="/" />;
 }

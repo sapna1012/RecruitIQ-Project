@@ -1,19 +1,5 @@
-// server.js 
-// import express from "express"; 
-// import cors from "cors"; 
-// import examRoutes from "./routes/examRoutes.js"; 
-// import questionRoutes from "./routes/questionRoutes.js"; 
-// const app = express(); app.use(cors()); app.use(express.json()); 
-// // Routes 
-// app.use("/exams", examRoutes); 
-// app.use("/questions", questionRoutes); 
-// // Start server 
-// // 
-// app.listen(5000, () => 
-//     { 
-        // console.log("Server running on port 5000"); });
 
-        // server.js
+
 
 import express from "express";
 import cors from "cors";
@@ -23,11 +9,19 @@ import questionRoutes from "./routes/questionRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js"; 
 import domainRoutes from "./routes/domainRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import cookieParser from "cookie-parser";
+
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+app.use(
+  cors({
+    origin: "http://localhost:5173",
+    credentials: true,
+  })
+);
 
+app.use(express.json());
+app.use(cookieParser());
 // Routes
 app.use("/api/students", studentRoutes);
 app.use("/api/auth", authRoutes);

@@ -1,38 +1,57 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Swal from "sweetalert2";
 import "./Register.css"; // reuse same CSS
 
 function LoginStudent() {
+ 
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
   const navigate = useNavigate();
-
+const { setUser } = useAuth();
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
  const handleSubmit = async (e) => {
   e.preventDefault();
+
   try {
-    const res = await fetch("http://localhost:5000/api/auth/student/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(formData),
-    });
+    const res = await fetch(
+     "http://localhost:5000/api/auth/student/login",
+
+
+      {
+        method: "POST",
+         credentials: "include", // ✅ VERY IMPORTANT
+        headers: { "Content-Type": "application/json" },
+       
+        body: JSON.stringify(formData),
+      }
+    );
+
     const data = await res.json();
+    console.log(data);
 
-    if (!res.ok) return alert(data.message || "Login failed");
 
-    // Store only tokens
-    localStorage.setItem("accessToken", data.accessToken);
-    localStorage.setItem("refreshToken", data.refreshToken);
+    if (!res.ok) {
+      
+      alert(data.message || "Login failed");
+      return;
+    }
 
-    navigate("/StudentDashboard"); // redirect after login
+    // ✅ Do NOT store tokens
+    // Cookies are automatically saved by browser
+setUser(data.student); 
+    navigate("/StudentDashboard");
+
   } catch (err) {
     console.error(err);
+    alert("Server error");
   }
 };
 

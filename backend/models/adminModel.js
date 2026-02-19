@@ -17,6 +17,14 @@ export const createAdmin = async (admin) => {
   );
 };
 
+
+export const getAdminById = async (admin_id) => {
+  const [rows] = await db.query(
+    "SELECT admin_id, full_name, email FROM admins WHERE admin_id = ?",
+    [admin_id]
+  );
+  return rows[0];
+};
 // export const updateRefreshToken = async (admin_id, refreshToken) => {
 //   let status = 'active';
 //   if(refreshToken === null){

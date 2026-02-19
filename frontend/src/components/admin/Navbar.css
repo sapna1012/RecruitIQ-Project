@@ -1,8 +1,9 @@
+/* ================= NAVBAR ================= */
 .navbar {
   position: fixed;
   top: 0;
-  left: 260px;              /* expanded width */
-  right: 0;
+  left: 260px;                 
+  width: calc(100% - 260px);
   height: 64px;
   background: #ffffff;
 
@@ -17,12 +18,13 @@
 
   font-family: "Poppins", sans-serif;
 
-  transition: left 0.3s ease;
+  transition: all 0.3s ease; /* important */
 }
 
-/* 👇 when sidebar collapses */
+/* When sidebar collapses */
 .sidebar.collapsed ~ .navbar {
   left: 90px;
+  width: calc(100% - 90px);
 }
 
 
@@ -77,14 +79,7 @@
   color: #0f172a;
 }
 
-.navbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 15px 25px;
-  background: white;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-}
+
 
 .nav-right {
   display: flex;
@@ -139,4 +134,27 @@
   cursor: pointer;
   color: #ef4444;
   font-weight: 600;
+}
+/* ================= MOBILE ================= */
+@media (max-width: 768px) {
+
+  .navbar {
+    left: 0 !important;
+    width: 100% !important;
+    padding: 0 16px;
+  }
+
+  .main-content {
+    margin-left: 0 !important;
+    width: 100% !important;
+    padding: 16px;
+  }
+
+  .search {
+    display: none; /* hide search on small devices */
+  }
+
+  .name {
+    display: none; /* hide admin name on mobile */
+  }
 }

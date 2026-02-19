@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
+import Swal from "sweetalert2";
 import "./Register.css";
 
 function LoginAdmin() {
@@ -7,13 +9,14 @@ function LoginAdmin() {
     email: "",
     password: "",
   });
+  
 
   const navigate = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
-
+const { setUser } = useAuth();
  const handleSubmit = async (e) => {
   e.preventDefault();
 
@@ -21,9 +24,10 @@ function LoginAdmin() {
     const res = await fetch("http://localhost:5000/api/auth/admin/login", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      credentials: "include", // ✅ IMPORTANT (sends & receives cookies)
       body: JSON.stringify({
         email: formData.email,
-        password: formData.password, // plain password
+        password: formData.password,
       }),
     });
 
@@ -33,15 +37,10 @@ function LoginAdmin() {
       alert(data.message || "Login failed");
       return;
     }
+setUser(data.user);
+   
+    // Cookies are automatically stored by browser
 
-    // Store admin info and token
-    localStorage.setItem(
-      "admin",
-      JSON.stringify({ id: data.admin_id, full_name: data.full_name })
-    );
-    localStorage.setItem("token", data.token);
-
-    // ✅ Redirect to admin dashboard
     navigate("/AdminDashboard");
 
   } catch (error) {
@@ -49,7 +48,6 @@ function LoginAdmin() {
     alert("Server error");
   }
 };
-
 
   return (
     <div className="register-page">

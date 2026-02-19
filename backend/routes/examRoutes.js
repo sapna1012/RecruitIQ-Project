@@ -69,6 +69,7 @@
 
 // routes/examRoutes.js
 import express from "express";
+import { verifyToken } from "../middleware/authMiddleware.js";
 import {
   createExam,
   createDomain,
@@ -79,6 +80,7 @@ import { getQuestionsByExam } from "../models/questionModel.js";
 import { jsPDF } from "jspdf";
 
 const router = express.Router();
+router.use(verifyToken);
 
 // Create exam + domain mapping
 router.post("/", async (req, res) => {

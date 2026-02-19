@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+
 import "./AdminDashboard.css";
 import {
   BarChart,
@@ -88,8 +90,32 @@ const interviewsToday = [
 ];
 
 export default function MainContent() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const verifyAdmin = async () => {
+      try {
+        const res = await fetch(
+          "http://localhost:5000/api/auth/me",
+          {
+            method: "GET",
+            credentials: "include", // ✅ important
+          }
+        );
+
+        if (!res.ok) {
+          navigate("/login/admin");
+        }
+      } catch (error) {
+        navigate("/login/admin");
+      }
+    };
+
+    verifyAdmin();
+  }, [navigate]);
+
   return (
-    <div className="page">
+    <div className="main-content">
       {/* Stats Grid */}
       <div className="stats-grid">
         {stats.map((stat) => (

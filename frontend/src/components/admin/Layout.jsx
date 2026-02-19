@@ -23,8 +23,9 @@ export default function Layout() {
   return (
     <div className="app-container">
       <Sidebar />
+      <Navbar />
       <div className="main-section">
-        <Navbar />
+        
         <main>
           <Outlet />
         </main>

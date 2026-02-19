@@ -13,16 +13,22 @@ function AddQuestion() {
   const [questionList, setQuestionList] = useState([]);
   const [editIndex, setEditIndex] = useState(null);
 
-  useEffect(() => {
-    axios
-      .get(`http://localhost:5000/questions/${examId}`)
-      .then(res => setQuestionList(res.data))
-      .catch(err => console.error(err));
-  }, [examId]);
+ useEffect(() => {
+  axios
+    .get(
+      `http://localhost:5000/questions/${examId}`,
+      {
+        withCredentials: true   // 👈 required
+      }
+    )
+    .then((res) => setQuestionList(res.data))
+    .catch((err) => console.error(err));
+}, [examId]);
+
 
   // Add or Update
   const submitQuestion = async () => {
-    if (!question || options.some(opt => opt.trim() === "")) {
+    if (!question || options.some((opt) => opt.trim() === "")) {
       Swal.fire("Oops...", "Please fill all fields", "error");
       return;
     }
@@ -31,11 +37,18 @@ function AddQuestion() {
       if (editIndex !== null) {
         const q = questionList[editIndex];
 
-        await axios.put(`http://localhost:5000/questions/${q.question_id}`, {
-          question_text: question,
-          options,
-          correct_option: correct
-        });
+        await axios.put(
+  `http://localhost:5000/questions/${q.question_id}`,
+  {
+    question_text: question,
+    options,
+    correct_option: correct,
+  },
+  {
+    withCredentials: true   // 👈 REQUIRED
+  }
+);
+
 
         const updatedList = [...questionList];
         updatedList[editIndex] = {
@@ -44,43 +57,48 @@ function AddQuestion() {
           correct_option: correct,
           options: options.map((text, i) => ({
             option_number: i + 1,
-            option_text: text
-          }))
+            option_text: text,
+          })),
         };
 
         setQuestionList(updatedList);
         setEditIndex(null);
         Swal.fire("Updated!", "Question updated in database.", "success");
       } else {
-  const res = await axios.post("http://localhost:5000/questions", {
+         const res = await axios.post(
+  "http://localhost:5000/questions",
+  {
     exam_id: examId,
     question_text: question,
     options,
-    correct_option: correct
-  });
+    correct_option: correct,
+  },
+  {
+    withCredentials: true   // 👈 REQUIRED for cookies
+  }
+);
 
-  // ✅ FIX: construct question object manually
-  setQuestionList([
-    ...questionList,
-    {
-      question_id: res.data.questionId,
-      question_text: question,
-      correct_option: correct,
-      options: options.map((text, i) => ({
-        option_number: i + 1,
-        option_text: text
-      }))
-    }
-  ]);
 
-  Swal.fire("Added!", "Question added to database.", "success");
-}
+        // ✅ FIX: construct question object manually
+        setQuestionList([
+          ...questionList,
+          {
+            question_id: res.data.questionId,
+            question_text: question,
+            correct_option: correct,
+            options: options.map((text, i) => ({
+              option_number: i + 1,
+              option_text: text,
+            })),
+          },
+        ]);
 
+        Swal.fire("Added!", "Question added to database.", "success");
+      }
 
       setQuestion("");
       setOptions(["", "", "", ""]);
       setCorrect(1);
-
     } catch (err) {
       console.error(err);
       Swal.fire("Error", "Database operation failed", "error");
@@ -98,10 +116,16 @@ function AddQuestion() {
       showCancelButton: true,
       confirmButtonColor: "#4f46e5",
       cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!"
+      confirmButtonText: "Yes, delete it!",
     }).then(async (result) => {
       if (result.isConfirmed) {
-        await axios.delete(`http://localhost:5000/questions/${q.question_id}`);
+        await axios.delete(
+  `http://localhost:5000/questions/${q.question_id}`,
+  {
+    withCredentials: true   // 👈 REQUIRED
+  }
+);
+
         setQuestionList(questionList.filter((_, i) => i !== index));
         Swal.fire("Deleted!", "Question deleted from database.", "success");
       }
@@ -112,13 +136,13 @@ function AddQuestion() {
   const handleEdit = (index) => {
     const q = questionList[index];
     setQuestion(q.question_text);
-    setOptions(q.options.map(o => o.option_text)); // ✅ FIX
+    setOptions(q.options.map((o) => o.option_text)); // ✅ FIX
     setCorrect(q.correct_option);
     setEditIndex(index);
   };
 
   return (
- <div className="add-question-page">
+    <div className="add-question-page">
       <div className="question-card">
         {/* Decorative Icon */}
         <div className="form-header-icon">
@@ -168,27 +192,44 @@ function AddQuestion() {
       <div className="preview-card">
         <h3>Added Questions</h3>
 
-        {questionList.map((q, index) => (
-          <div key={q.question_id} className="preview-question">
-            <strong>Q{index + 1}: {q.question_text}</strong>
-
-            <ul>
-              {q.options.map((opt, i) => (
-                <li
-                  key={opt.option_number}
-                  className={q.correct_option === i + 1 ? "correct" : ""}
-                >
-                  {String.fromCharCode(65 + i)}. {opt.option_text}
-                </li>
-              ))}
-            </ul>
-
-            <div className="question-actions">
-              <button className="edit-btn" onClick={() => handleEdit(index)}>✏️ Edit</button>
-              <button className="delete-btn" onClick={() => handleDelete(index)}>🗑️ Delete</button>
-            </div>
+        {questionList.length === 0 ? (
+          <div className="preview-empty">
+            <FaQuestionCircle className="preview-empty-icon" />
+            <p>No questions added yet</p>
+            <span>Start adding questions to see preview here</span>
           </div>
-        ))}
+        ) : (
+          questionList.map((q, index) => (
+            <div key={q.question_id} className="preview-question">
+              <strong>
+                Q{index + 1}: {q.question_text}
+              </strong>
+
+              <ul>
+                {q.options.map((opt, i) => (
+                  <li
+                    key={opt.option_number}
+                    className={q.correct_option === i + 1 ? "correct" : ""}
+                  >
+                    {String.fromCharCode(65 + i)}. {opt.option_text}
+                  </li>
+                ))}
+              </ul>
+
+              <div className="question-actions">
+                <button className="edit-btn" onClick={() => handleEdit(index)}>
+                  ✏️ Edit
+                </button>
+                <button
+                  className="delete-btn"
+                  onClick={() => handleDelete(index)}
+                >
+                  🗑️ Delete
+                </button>
+              </div>
+            </div>
+          ))
+        )}
       </div>
     </div>
   );

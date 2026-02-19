@@ -1,6 +1,15 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { findAdminByEmail, createAdmin, updateRefreshToken, findAdminByRefreshToken } from "../models/adminModel.js";
+import {
+  findAdminByEmail,
+  createAdmin,
+  updateRefreshToken,
+  findAdminByRefreshToken
+} from "../models/adminModel.js";
+
+/* =========================
+   REGISTER ADMIN
+========================= */
 
 export const registerAdmin = async (req, res) => {
   try {
@@ -32,47 +41,65 @@ export const registerAdmin = async (req, res) => {
   }
 };
 
+/* =========================
+   LOGIN ADMIN
+========================= */
 
 export const loginAdmin = async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const rows = await findAdminByEmail(req.body.email);
 
-    const rows = await findAdminByEmail(email);
-    if (rows.length === 0) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
+    if (!rows.length)
+      return res.status(401).json({ message: "Invalid credentials" });
 
     const admin = rows[0];
 
-    const isMatch = await bcrypt.compare(password, admin.password_hash);
-    if (!isMatch) {
-      return res.status(401).json({ message: "Invalid email or password" });
-    }
+    const isMatch = await bcrypt.compare(
+      req.body.password,
+      admin.password_hash
+    );
+
+    if (!isMatch)
+      return res.status(401).json({ message: "Invalid credentials" });
 
     const accessToken = jwt.sign(
-      { admin_id: admin.admin_id , role:"admin"},
+      { id: admin.admin_id, role: "admin" },
       process.env.JWT_SECRET,
       { expiresIn: "15m" }
     );
 
     const refreshToken = jwt.sign(
-      { admin_id: admin.admin_id },
+      { id: admin.admin_id, role: "admin" },
       process.env.JWT_REFRESH_SECRET,
       { expiresIn: "7d" }
     );
 
     await updateRefreshToken(admin.admin_id, refreshToken);
 
-    res.json({
-      message: "Login successful",
-      accessToken,
-      refreshToken,
-      admin: {
-        admin_id: admin.admin_id,
-        full_name: admin.full_name,
-        email: admin.email
-      }
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Lax",
+    };
+
+    res.cookie("accessToken", accessToken, {
+      ...cookieOptions,
+      maxAge: 15 * 60 * 1000,
     });
+
+    res.cookie("refreshToken", refreshToken, {
+      ...cookieOptions,
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    res.json({
+  message: "Admin login successful",
+  user: {
+    id: admin.admin_id,
+    full_name: admin.full_name,
+    role: "admin",
+  },
+});
 
   } catch (error) {
     console.log(error);
@@ -80,26 +107,30 @@ export const loginAdmin = async (req, res) => {
   }
 };
 
+/* =========================
+   LOGOUT ADMIN
+========================= */
 
 export const logoutAdmin = async (req, res) => {
   try {
-    const { refreshToken } = req.body;
+    const refreshToken = req.cookies.refreshToken;
 
-    if (!refreshToken) {
-      return res.status(400).json({ message: "Refresh token required" });
+    if (refreshToken) {
+      const rows = await findAdminByRefreshToken(refreshToken);
+
+      if (rows.length > 0) {
+        await updateRefreshToken(rows[0].admin_id, null);
+      }
     }
 
-    // find admin by refresh token
-    const rows = await findAdminByRefreshToken(refreshToken);
+    const cookieOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "Lax",
+    };
 
-    if (rows.length === 0) {
-      return res.status(403).json({ message: "Invalid refresh token" });
-    }
-
-    const admin = rows[0];
-
-    // set refresh_token = NULL
-    await updateRefreshToken(admin.admin_id, null);
+    res.clearCookie("accessToken", cookieOptions);
+    res.clearCookie("refreshToken", cookieOptions);
 
     res.json({ message: "Logout successful" });
 
@@ -109,37 +140,64 @@ export const logoutAdmin = async (req, res) => {
   }
 };
 
+/* =========================
+   REFRESH ACCESS TOKEN
+========================= */
 
-export const refreshAccessToken = async (req, res) => {
+export const refreshAdminAccessToken = async (req, res) => {
   try {
-    const { refreshToken } = req.body;
+    const refreshToken = req.cookies.refreshToken;
 
-    if (!refreshToken) {
+    if (!refreshToken)
       return res.status(401).json({ message: "Refresh token required" });
-    }
 
-    // check refresh token in DB
     const rows = await findAdminByRefreshToken(refreshToken);
-
-    if (rows.length === 0) {
+    if (rows.length === 0)
       return res.status(403).json({ message: "Invalid refresh token" });
-    }
 
-    // verify refresh token
-    jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, (err, decoded) => {
-      if (err) {
-        return res.status(403).json({ message: "Invalid or expired refresh token" });
+    jwt.verify(
+      refreshToken,
+      process.env.JWT_REFRESH_SECRET,
+      async (err, decoded) => {
+        if (err)
+          return res.status(403).json({
+            message: "Invalid or expired refresh token"
+          });
+
+        /* 🔥 ROTATE REFRESH TOKEN */
+        const newRefreshToken = jwt.sign(
+          { id: decoded.id, role: "admin" },
+          process.env.JWT_REFRESH_SECRET,
+          { expiresIn: "7d" }
+        );
+
+        const newAccessToken = jwt.sign(
+          { id: decoded.id, role: "admin" },
+          process.env.JWT_SECRET,
+          { expiresIn: "15m" }
+        );
+
+        await updateRefreshToken(decoded.id, newRefreshToken);
+
+        const cookieOptions = {
+          httpOnly: true,
+          secure: process.env.NODE_ENV === "production",
+          sameSite: "Strict",
+        };
+
+        res.cookie("accessToken", newAccessToken, {
+          ...cookieOptions,
+          maxAge: 15 * 60 * 1000,
+        });
+
+        res.cookie("refreshToken", newRefreshToken, {
+          ...cookieOptions,
+          maxAge: 7 * 24 * 60 * 60 * 1000,
+        });
+
+        res.json({ message: "Token refreshed" });
       }
-
-      // generate new access token
-      const newAccessToken = jwt.sign(
-        { admin_id: decoded.admin_id },
-        process.env.JWT_SECRET,
-        { expiresIn: "15m" }
-      );
-
-      res.json({ accessToken: newAccessToken });
-    });
+    );
 
   } catch (error) {
     console.log(error);

@@ -1,34 +1,33 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import "./Navbar.css";
-
 export default function Navbar() {
   const navigate = useNavigate();
+  const { user, setUser } = useAuth();
 
-  const [adminName, setAdminName] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
 
-  // ✅ Load admin name from localStorage
-  useEffect(() => {
-    const admin = JSON.parse(localStorage.getItem("admin"));
-    if (admin && admin.full_name) {
-      setAdminName(admin.full_name);
-    }
-  }, []);
+  const firstName = user?.full_name?.split(" ")[0] || "";
 
-  // ✅ Logout function
-  const handleLogout = () => {
-    localStorage.removeItem("admin");
-    localStorage.removeItem("token");
-    navigate("/");
-  };
-
-  // ✅ Get initials from name
   const getInitials = (name) => {
     if (!name) return "A";
-    const words = name.split(" ");
-    return words.map((w) => w[0]).join("").toUpperCase();
+    return name[0].toUpperCase();
   };
+
+ const handleLogout = async () => {
+  try {
+    await fetch("http://localhost:5000/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+    });
+
+    setUser(null); // clear context
+    navigate("/");
+  } catch (error) {
+    console.error("Logout failed:", error);
+  }
+};
 
   return (
     <header className="navbar">
@@ -37,21 +36,17 @@ export default function Navbar() {
       </div>
 
       <div className="nav-right">
-        <input
-          type="text"
-          placeholder="Search..."
-          className="search"
-        />
+        <input type="text" placeholder="Search..." className="search" />
 
         <div className="profile-wrapper">
           <div
             className="avatar"
             onClick={() => setShowDropdown(!showDropdown)}
           >
-            {getInitials(adminName)}
+            {getInitials(firstName)}
           </div>
 
-          <span className="name">{adminName}</span>
+          <span className="name">{firstName}</span>
 
           {showDropdown && (
             <div className="dropdown">

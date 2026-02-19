@@ -41,13 +41,16 @@ export default function ExamManagement() {
   const [searchTerm, setSearchTerm] = useState("");
 
   /* ================= FETCH EXAMS ================= */
-  useEffect(() => {
+   useEffect(() => {
     fetchExams();
   }, []);
 
    const fetchExams = async () => {
     try {
-      const res = await axios.get("http://localhost:5000/exams");
+      const res = await axios.get("http://localhost:5000/exams", {
+  withCredentials: true
+});
+
       setExams(res.data);
     } catch (err) {
       console.error("Failed to fetch exams:", err);
@@ -59,7 +62,13 @@ const fetchQuestionsByExam = async (examId) => {
   try {
     setLoading(true);
     setQuestions([]);
-    const res = await axios.get(`http://localhost:5000/questions/${examId}`);
+    const res = await axios.get(
+  `http://localhost:5000/questions/${examId}`,
+  {
+    withCredentials: true   // 👈 REQUIRED for cookies
+  }
+);
+
 
     const formattedQuestions = res.data.map(q => ({
       ...q,
@@ -91,7 +100,13 @@ const handleDelete = async (q) => {
   if (!confirm) return;
 
   try {
-    await axios.delete(`http://localhost:5000/questions/${questionId}`);
+   await axios.delete(
+  `http://localhost:5000/questions/${questionId}`,
+  {
+    withCredentials: true   // 👈 REQUIRED
+  }
+);
+
 
     // Update local state
     setQuestions(prev => prev.filter(quest => (quest.question_id || quest.id) !== questionId));
@@ -120,7 +135,9 @@ const handleDelete = async (q) => {
   const handleDownloadPDF = async (exam) => {
     try {
       const res = await axios.get(
-        `http://localhost:5000/exams/${exam.exam_id}/download-pdf`,
+        `http://localhost:5000/exams/${exam.exam_id}/download-pdf`,{
+    withCredentials: true   // 👈 REQUIRED
+  },
         { responseType: "blob" }
       );
 
@@ -153,7 +170,9 @@ const handlePrint = async (exam) => {
   try {
     // 1️⃣ Fetch questions
     const res = await axios.get(
-      `http://localhost:5000/questions/${exam.exam_id}`
+      `http://localhost:5000/questions/${exam.exam_id}`, {
+    withCredentials: true   // 👈 REQUIRED
+  }
     );
 
     const questions = res.data.map(q => ({
@@ -222,7 +241,7 @@ const handlePrint = async (exam) => {
   );
 
   return (
-    <div className="page">
+    <div className="main-content">
       
       <div className="dashboard">
         {/* HEADER */}

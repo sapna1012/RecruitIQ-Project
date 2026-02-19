@@ -8,7 +8,9 @@
 
 .main-content {
   margin-left: 260px;   /* same as sidebar width */
+  width: calc(100% - 260px);
   padding: 24px;
+  
   background: #f8fafc;
   min-height: 100vh;
   font-family: "Poppins", sans-serif;
@@ -16,10 +18,10 @@
 }
 
 /* When sidebar is collapsed */
-.sidebar.collapsed ~ .main-content {
+.sidebar.collapsed ~ * .main-content {
   margin-left: 90px;
+  width: calc(100% - 90px);
 }
-
 /* Stats Grid */
 .stats-grid {
   display: grid;
