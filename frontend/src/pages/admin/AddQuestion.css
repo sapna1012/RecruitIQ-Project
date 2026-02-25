@@ -12,7 +12,6 @@
   align-items: flex-start;
 }
 
-
 /* Form Card */
 /* Form panel */
 .question-card {
@@ -56,7 +55,9 @@ textarea,
   border-radius: 12px;
   border: 1px solid #cbd5e1;
   font-size: 1rem;
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
   background: #f9fafb;
   color: #374151;
 }
@@ -107,7 +108,9 @@ textarea:focus,
   font-weight: 600;
   color: #fff;
   background: linear-gradient(135deg, #6366f1, #4f46e5);
-  transition: transform 0.2s, opacity 0.2s;
+  transition:
+    transform 0.2s,
+    opacity 0.2s;
 }
 
 .add-btn:hover {
@@ -133,7 +136,7 @@ textarea:empty,
   height: 80px;
   border-radius: 50%;
   margin: 0 auto 20px;
-  box-shadow: 0 6px 18px rgba(0,0,0,0.15);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15);
   transition: transform 0.2s;
 }
 
@@ -141,9 +144,8 @@ textarea:empty,
   transform: scale(1.05);
 }
 
-
 /* Preview */
-.preview-card{
+.preview-card {
   flex: 1;
 }
 .preview-card h3 {
@@ -183,11 +185,12 @@ textarea:empty,
   padding: 20px;
 }
 
-.question-card, .preview-card {
+.question-card,
+.preview-card {
   background: #fff;
   border-radius: 10px;
   padding: 20px;
-  box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
   flex: 1 1 400px; /* grow, shrink, min width */
   min-width: 300px;
 }
@@ -253,7 +256,8 @@ textarea:empty,
   margin-top: 6px;
 }
 
-.edit-btn, .delete-btn {
+.edit-btn,
+.delete-btn {
   border: none;
   padding: 6px 10px;
   border-radius: 6px;
@@ -277,7 +281,7 @@ textarea:empty,
 
 .delete-btn:hover {
   background-color: #b91c1c;
-}/* ===== Empty Preview State ===== */
+} /* ===== Empty Preview State ===== */
 .preview-empty {
   display: flex;
   flex-direction: column;

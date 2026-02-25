@@ -1,16 +1,4 @@
 // models/examModel.js
-// import db from "../db.js";
-
-// export const createExam = (title, description, duration, total_marks, callback) => {
-//   const sql = "INSERT INTO exams (title, description, duration, total_marks) VALUES (?, ?, ?, ?)";
-//   db.query(sql, [title, description, duration, total_marks], callback);
-// };
-
-// export const getExams = (callback) => {
-//   db.query("SELECT * FROM exams", callback);
-// };
-
-// models/examModel.js
 import db from "../db.js";
 
 // create exam
@@ -21,23 +9,28 @@ export const createExam = async (
   total_marks,
   start_time,
   end_time,
-  status
+  status,
+  option_type,
+  result_mode,
+  result_display_time
 ) => {
-  const sql = `
-    INSERT INTO exams 
-    (title, description, duration, total_marks, start_time, end_time, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `;
-
-  const [result] = await db.query(sql, [
-    title,
-    description,
-    duration,
-    total_marks,
-    start_time,
-    end_time,
-    status
-  ]);
+  const [result] = await db.execute(
+    `INSERT INTO exams 
+     (title, description, duration, total_marks, start_time, end_time, status, option_type, result_mode, result_display_time)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      title,
+      description,
+      duration,
+      total_marks,
+      start_time,
+      end_time,
+      status,
+      option_type || "number",
+      result_mode || "immediate",
+      result_display_time || null
+    ]
+  );
 
   return result.insertId;
 };
@@ -59,4 +52,13 @@ export const mapExamToDomain = async (domain_id, exam_id) => {
 export const getExams = async () => {
   const [rows] = await db.query("SELECT * FROM exams");
   return rows;
+};
+
+export const getExamById = async (examId) => {
+  const [rows] = await db.query(
+    "SELECT * FROM exams WHERE exam_id = ?",
+    [examId]
+  );
+
+  return rows[0];
 };

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import axios from "axios";
+import api from "../api/axios"; // ✅ import centralized axios
 import "./ExamInstructions.css";
 
 export default function ExamInstructions() {
@@ -14,23 +14,20 @@ export default function ExamInstructions() {
   useEffect(() => {
     const fetchExam = async () => {
       try {
-        // 1️⃣ Get logged-in student from cookie
-        const studentRes = await axios.get(
-          "http://localhost:5000/api/auth/me",
-          { withCredentials: true }
-        );
-
-        const studentId = studentRes.data.id;
+        // 1️⃣ Get logged-in student from cookie (auto sent)
+        const studentRes = await api.get("/api/auth/student/me");
+        // const studentId = studentRes.data.student.student_id;
+        const studentId = studentRes.data.student.student_id;
+        console.log(studentRes.data);
 
         // 2️⃣ Get student's exams
-        const examsRes = await axios.get(
-          `http://localhost:5000/api/students/${studentId}/exams`,
-          { withCredentials: true }
-        );
+        const examsRes = await api.get(`/api/students/${studentId}/exams`);
+        //const examsRes = await api.get(`/api/students/exams`);
+        console.log(examsRes);
 
         // 3️⃣ Find selected exam
         const foundExam = examsRes.data.find(
-          (e) => e.exam_id === parseInt(examId)
+          (e) => e.exam_id === parseInt(examId),
         );
 
         if (foundExam) {
@@ -38,7 +35,6 @@ export default function ExamInstructions() {
         } else {
           setExam(null);
         }
-
       } catch (error) {
         console.error("Error fetching exam:", error);
         setExam(null);
@@ -128,10 +124,7 @@ export default function ExamInstructions() {
 
       {/* ACTIONS */}
       <div className="ei-actions">
-        <button
-          className="ei-btn ei-cancel"
-          onClick={() => navigate("/")}
-        >
+        <button className="ei-btn ei-cancel" onClick={() => navigate("/")}>
           Cancel
         </button>
 

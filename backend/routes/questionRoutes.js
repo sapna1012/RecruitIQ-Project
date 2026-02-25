@@ -1,5 +1,4 @@
 import express from "express";
-import { verifyToken } from "../middleware/authMiddleware.js";
 import {
   addQuestion,
   getQuestionsByExam,
@@ -7,11 +6,16 @@ import {
   deleteQuestion,
 } from "../models/questionModel.js";
 
+import { verifyToken } from "../middleware/authMiddleware.js";
+import { requireRole } from "../middleware/roleMiddleware.js";
+
 const router = express.Router();
+
+// protect all routes
 router.use(verifyToken);
 
-// Add question
-router.post("/", async (req, res) => {
+// add question (admin only)
+router.post("/", requireRole("admin"), async (req, res) => {
   try {
     const { exam_id, question_text, options, correct_option } = req.body;
 
@@ -32,7 +36,7 @@ router.post("/", async (req, res) => {
   }
 });
 
-// Get questions by exam
+// get questions by exam (admin and student)
 router.get("/:examId", async (req, res) => {
   try {
     const { examId } = req.params;
@@ -64,8 +68,8 @@ router.get("/:examId", async (req, res) => {
   }
 });
 
-// Update question
-router.put("/:id", async (req, res) => {
+// update question (admin only)
+router.put("/:id", requireRole("admin"), async (req, res) => {
   try {
     const { id } = req.params;
     const { question_text, correct_option, options } = req.body;
@@ -79,8 +83,8 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// Delete question
-router.delete("/:id", async (req, res) => {
+// delete question (admin only)
+router.delete("/:id", requireRole("admin"), async (req, res) => {
   try {
     const { id } = req.params;
 

@@ -1,42 +1,37 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
-import { useAuth } from "../context/AuthContext";
+import api from "../api/axios"; // centralized axios (optional)
+
+import "./Register.css";
+
 export default function AdminRegister() {
   const navigate = useNavigate();
- 
 
   const [formData, setFormData] = useState({
     full_name: "",
     email: "",
     phone_number: "",
-    password: ""
+    password: "",
   });
 
   const handleChange = (e) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     }));
   };
- const { setUser } = useAuth();
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     try {
       // 1️⃣ Register Admin
-      const res = await fetch(
-        "http://localhost:5000/api/auth/admin/register",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData)
-        }
-      );
+      const res = await api.post("/api/auth/admin/register", formData);
+      const data = res.data;
 
-      const data = await res.json();
-
-    if (!res.ok) {
+      // Check response
+      if (!res.status || res.status >= 400) {
         Swal.fire({
           icon: "error",
           title: "Registration Failed",
@@ -45,33 +40,12 @@ export default function AdminRegister() {
         return;
       }
 
-      // 2️⃣ Auto-login (IMPORTANT → include credentials)
-      const loginRes = await fetch(
-        "http://localhost:5000/api/auth/admin/login",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include", // ✅ VERY IMPORTANT
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password
-          })
-        }
-      );
+      // 2️⃣ Auto-login (cookies handled by axios)
+      await api.post("/api/auth/admin/login", {
+        email: formData.email,
+        password: formData.password,
+      });
 
-      const loginData = await loginRes.json();
-
-      if (!loginRes.ok) {
-        Swal.fire({
-          icon: "error",
-          title: "Login Failed",
-          text: loginData.message || "Could not log in",
-        });
-        return;
-      }
-setUser(data.user);
-
-      // ✅ Success
       Swal.fire({
         icon: "success",
         title: "Admin Registered Successfully 🎉",
@@ -79,16 +53,15 @@ setUser(data.user);
         timer: 2000,
       });
 
-
-      // ✅ No localStorage needed
       navigate("/AdminDashboard");
-
     } catch (error) {
       console.error("Registration error:", error);
       Swal.fire({
         icon: "error",
         title: "Server Error",
-        text: "Something went wrong. Try again later.",
+        text:
+          error.response?.data?.message ||
+          "Something went wrong. Try again later.",
       });
     }
   };
@@ -96,23 +69,17 @@ setUser(data.user);
   return (
     <div className="register-page">
       <div className="register-card">
-
         {/* LEFT SIDE */}
         <div className="card-left">
           <h3>Navigating your Next Step!</h3>
-
-          {/* ✅ FIXED IMAGE PATH */}
           <img src="/images/sideimg.png" alt="Internship" />
-
           <p>Learn. Grow. Lead.</p>
         </div>
 
         {/* RIGHT FORM */}
         <div className="card-right">
           <h2>Join Recruit IQ</h2>
-          <p className="subtitles">
-            Start your internship journey with us
-          </p>
+          <p className="subtitles">Start your internship journey with us</p>
 
           <form onSubmit={handleSubmit}>
             <div className="input-group">

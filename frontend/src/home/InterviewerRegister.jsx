@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
+import api from "../api/axios"; // ✅ centralized axios
 
 function InterviewerRegister() {
   const navigate = useNavigate();
@@ -11,9 +13,9 @@ function InterviewerRegister() {
   });
 
   const handleChange = (e) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value
+      [e.target.name]: e.target.value,
     }));
   };
 
@@ -21,28 +23,34 @@ function InterviewerRegister() {
     e.preventDefault();
 
     try {
-      const response = await fetch(
-        "http://localhost:5000/api/auth/admin/register",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(formData),
-        }
-      );
+      // ✅ Register interviewer/admin
+      const res = await api.post("/api/auth/admin/register", formData);
+      const data = res.data;
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        alert(data.message);
+      if (!res.status || res.status >= 400) {
+        Swal.fire({
+          icon: "error",
+          title: "Registration Failed",
+          text: data.message || "Please try again",
+        });
         return;
       }
 
-      alert("Admin Registered Successfully 🎉");
-      navigate("/login");
+      Swal.fire({
+        icon: "success",
+        title: "Admin Registered Successfully 🎉",
+        showConfirmButton: false,
+        timer: 2000,
+      });
 
+      navigate("/login");
     } catch (error) {
       console.error("Registration error:", error);
-      alert("Server error");
+      Swal.fire({
+        icon: "error",
+        title: "Server Error",
+        text: error.response?.data?.message || "Something went wrong",
+      });
     }
   };
 

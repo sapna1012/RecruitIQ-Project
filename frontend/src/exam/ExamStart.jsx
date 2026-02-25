@@ -1,16 +1,14 @@
-import { useParams, useLocation, useNavigate } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
-import axios from "axios";
+import api from "../api/axios"; // centralized axios instance
 import "./ExamStart.css";
 
 export default function ExamStart() {
   const { examId } = useParams();
-  const location = useLocation();
   const navigate = useNavigate();
-  const exam = location.state?.exam;
 
-  const student = JSON.parse(localStorage.getItem("student"));
-
+  const [student, setStudent] = useState(null);
+  const [exam, setExam] = useState(null);
   const [questions, setQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState({});
@@ -20,42 +18,49 @@ export default function ExamStart() {
 
   const timerRef = useRef(null);
 
-  const handleSubmit = () => {
-    const correctCount = Object.keys(answers).length;
-
-    navigate("/exam-result", {
-      state: {
-        totalQuestions: questions.length,
-        correct: correctCount,
-        incorrect: questions.length - correctCount,
-        passingScore: exam?.passing_score || 40,
-      },
-    });
-  };
-
-  /* ===== FULL SCREEN ON START ===== */
+  /* ===== FETCH STUDENT & EXAM & QUESTIONS ===== */
   useEffect(() => {
-    const elem = document.documentElement;
-    if (elem.requestFullscreen) elem.requestFullscreen();
-    return () => {
-      if (document.fullscreenElement) document.exitFullscreen();
-    };
-  }, []);
+    const fetchData = async () => {
+      try {
+        // 1️⃣ Get logged-in student
+        const studentRes = await api.get("/api/auth/student/me");
+        const studentData = studentRes.data.student || studentRes.data;
+        setStudent(studentData);
 
-  /* ===== FETCH QUESTIONS ===== */
- useEffect(() => {
-  axios
-    .get(`http://localhost:5000/questions/${examId}`, {
-      withCredentials: true, // ✅ send cookies
-    })
-    .then((res) => {
-      setQuestions(res.data || []);
-      setTimeLeft((exam?.duration || 60) * 60);
-    })
-    .catch((err) => {
-      console.error("Error fetching questions:", err);
-    });
-}, [examId, exam?.duration]);
+        // 2️⃣ Fetch exam info
+        const examRes = await api.get("/exams");
+        setExam(examRes.data);
+
+        // 3️⃣ Fetch questions
+        const questionsRes = await api.get(`/questions/${examId}`);
+        setQuestions(questionsRes.data || []);
+
+        const foundExam = examRes.data.find(
+          (e) => e.exam_id === parseInt(examId),
+        );
+
+        if (!foundExam) {
+          alert("Exam not found");
+          navigate("/");
+          return;
+        }
+
+        setExam(foundExam);
+
+        // now use the correct duration
+        setTimeLeft((foundExam.duration || 60) * 60);
+
+        // // 4️⃣ Initialize timer
+        // setTimeLeft((examRes.data.duration || 60) * 60);
+      } catch (err) {
+        console.error("Error fetching exam or student:", err);
+        alert("Failed to load exam. Please try again.");
+        navigate("/"); // redirect to home/dashboard
+      }
+    };
+
+    fetchData();
+  }, [examId, navigate]);
 
   /* ===== TIMER ===== */
   useEffect(() => {
@@ -83,6 +88,15 @@ export default function ExamStart() {
     }
   }, [currentIndex, questions]);
 
+  /* ===== FULLSCREEN ON START ===== */
+  useEffect(() => {
+    const elem = document.documentElement;
+    if (elem.requestFullscreen) elem.requestFullscreen();
+    return () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+    };
+  }, []);
+
   const handleAnswer = (qid, opt) => setAnswers((a) => ({ ...a, [qid]: opt }));
 
   const clearResponse = (qid) =>
@@ -100,17 +114,33 @@ export default function ExamStart() {
       "0",
     )}`;
 
+  const handleSubmit = () => {
+    const correctCount = Object.keys(answers).length;
+
+    navigate("/exam-result", {
+      state: {
+        totalQuestions: questions.length,
+        correct: correctCount,
+        incorrect: questions.length - correctCount,
+        passingScore: exam?.passing_score || 40,
+      },
+    });
+  };
+
   const q = questions[currentIndex];
+
+  if (!student) return <p>Loading student info...</p>;
+  if (!exam) return <p>Loading exam info...</p>;
 
   return (
     <div className="exam-wrapper">
       {/* ================= HEADER ================= */}
       <div className="exam-top">
         <div>
-          <h3>{exam?.title}</h3>
+          <h3>{exam.title}</h3>
           <p className="student-info">
-            Candidate: <b>{student?.name}</b> | Domain:{" "}
-            <b>{student?.domain_name}</b>
+            Candidate: <b>{student.full_name}</b> | Domain:{" "}
+            <b>{student.domain_name}</b>
           </p>
         </div>
 
@@ -192,17 +222,14 @@ export default function ExamStart() {
               <span className="legend-box answered"></span>
               <span>Answered</span>
             </div>
-
             <div className="legend-item">
               <span className="legend-box not-answered"></span>
               <span>Not Answered</span>
             </div>
-
             <div className="legend-item">
               <span className="legend-triangle marked"></span>
               <span>Marked</span>
             </div>
-
             <div className="legend-item">
               <span className="legend-box not-visited"></span>
               <span>Not Visited</span>

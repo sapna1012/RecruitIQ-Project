@@ -70,7 +70,10 @@ export default function ExamResult() {
       </div>
 
       {/* ACTION */}
-      <button className="back-btn" onClick={() => navigate("/StudentDashboard")}>
+      <button
+        className="back-btn"
+        onClick={() => navigate("/StudentDashboard")}
+      >
         Back to Home
       </button>
     </div>

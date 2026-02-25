@@ -1,32 +1,55 @@
 import { useParams } from "react-router-dom";
 import { useState, useEffect } from "react";
-import axios from "axios";
 import Swal from "sweetalert2";
-import { FaQuestionCircle } from "react-icons/fa"; // Professional icon
+import { FaQuestionCircle } from "react-icons/fa";
+import api from "../../api/axios";
 import "./AddQuestion.css";
+
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { prism } from "react-syntax-highlighter/dist/esm/styles/prism";
 
 function AddQuestion() {
   const { examId } = useParams();
+
   const [question, setQuestion] = useState("");
   const [options, setOptions] = useState(["", "", "", ""]);
   const [correct, setCorrect] = useState(1);
   const [questionList, setQuestionList] = useState([]);
   const [editIndex, setEditIndex] = useState(null);
+  const [optionType, setOptionType] = useState("number");
 
- useEffect(() => {
-  axios
-    .get(
-      `http://localhost:5000/questions/${examId}`,
-      {
-        withCredentials: true   // 👈 required
-      }
-    )
-    .then((res) => setQuestionList(res.data))
-    .catch((err) => console.error(err));
-}, [examId]);
+  // Fetch questions + exam details
+  useEffect(() => {
+    // Fetch questions
+    api
+      .get(`/questions/${examId}`)
+      .then((res) => setQuestionList(res.data))
+      .catch((err) => console.error("Fetch questions error:", err));
 
+    // Fetch single exam for option_type (RECOMMENDED)
+    api
+      .get(`/exams/${examId}`)
+      .then((res) => {
+        console.log("Exam Data:", res.data);
+        setOptionType(res.data.option_type || "number");
+      })
+      .catch((err) => console.error("Fetch exam error:", err));
+  }, [examId]);
 
-  // Add or Update
+  // Dynamic option label generator
+  const getOptionLabel = (index) => {
+    switch (optionType) {
+      case "alphabet":
+        return String.fromCharCode(65 + index); // A,B,C,D
+      case "roman":
+        const romans = ["I", "II", "III", "IV", "V", "VI"];
+        return romans[index];
+      case "number":
+      default:
+        return index + 1; // 1,2,3,4
+    }
+  };
+
   const submitQuestion = async () => {
     if (!question || options.some((opt) => opt.trim() === "")) {
       Swal.fire("Oops...", "Please fill all fields", "error");
@@ -37,18 +60,11 @@ function AddQuestion() {
       if (editIndex !== null) {
         const q = questionList[editIndex];
 
-        await axios.put(
-  `http://localhost:5000/questions/${q.question_id}`,
-  {
-    question_text: question,
-    options,
-    correct_option: correct,
-  },
-  {
-    withCredentials: true   // 👈 REQUIRED
-  }
-);
-
+        await api.put(`/questions/${q.question_id}`, {
+          question_text: question,
+          options,
+          correct_option: correct,
+        });
 
         const updatedList = [...questionList];
         updatedList[editIndex] = {
@@ -63,23 +79,15 @@ function AddQuestion() {
 
         setQuestionList(updatedList);
         setEditIndex(null);
-        Swal.fire("Updated!", "Question updated in database.", "success");
+        Swal.fire("Updated!", "Question updated successfully.", "success");
       } else {
-         const res = await axios.post(
-  "http://localhost:5000/questions",
-  {
-    exam_id: examId,
-    question_text: question,
-    options,
-    correct_option: correct,
-  },
-  {
-    withCredentials: true   // 👈 REQUIRED for cookies
-  }
-);
+        const res = await api.post("/questions", {
+          exam_id: examId,
+          question_text: question,
+          options,
+          correct_option: correct,
+        });
 
-
-        // ✅ FIX: construct question object manually
         setQuestionList([
           ...questionList,
           {
@@ -93,9 +101,10 @@ function AddQuestion() {
           },
         ]);
 
-        Swal.fire("Added!", "Question added to database.", "success");
+        Swal.fire("Added!", "Question added successfully.", "success");
       }
 
+      // Reset form
       setQuestion("");
       setOptions(["", "", "", ""]);
       setCorrect(1);
@@ -105,11 +114,10 @@ function AddQuestion() {
     }
   };
 
-  // Delete
-  const handleDelete = (index) => {
+  const handleDelete = async (index) => {
     const q = questionList[index];
 
-    Swal.fire({
+    const result = await Swal.fire({
       title: "Are you sure?",
       text: "This question will be deleted!",
       icon: "warning",
@@ -117,26 +125,24 @@ function AddQuestion() {
       confirmButtonColor: "#4f46e5",
       cancelButtonColor: "#d33",
       confirmButtonText: "Yes, delete it!",
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        await axios.delete(
-  `http://localhost:5000/questions/${q.question_id}`,
-  {
-    withCredentials: true   // 👈 REQUIRED
-  }
-);
-
-        setQuestionList(questionList.filter((_, i) => i !== index));
-        Swal.fire("Deleted!", "Question deleted from database.", "success");
-      }
     });
+
+    if (result.isConfirmed) {
+      try {
+        await api.delete(`/questions/${q.question_id}`);
+        setQuestionList(questionList.filter((_, i) => i !== index));
+        Swal.fire("Deleted!", "Question deleted successfully.", "success");
+      } catch (err) {
+        console.error(err);
+        Swal.fire("Error", "Could not delete question", "error");
+      }
+    }
   };
 
-  // Edit
   const handleEdit = (index) => {
     const q = questionList[index];
     setQuestion(q.question_text);
-    setOptions(q.options.map((o) => o.option_text)); // ✅ FIX
+    setOptions(q.options.map((o) => o.option_text));
     setCorrect(q.correct_option);
     setEditIndex(index);
   };
@@ -144,7 +150,6 @@ function AddQuestion() {
   return (
     <div className="add-question-page">
       <div className="question-card">
-        {/* Decorative Icon */}
         <div className="form-header-icon">
           <FaQuestionCircle />
         </div>
@@ -163,7 +168,7 @@ function AddQuestion() {
             <div key={i} className="option-row">
               <input
                 type="text"
-                placeholder={`Option ${String.fromCharCode(65 + i)}`}
+                placeholder={`Option ${getOptionLabel(i)}`}
                 value={opt}
                 onChange={(e) => {
                   const newOpt = [...options];
@@ -171,6 +176,7 @@ function AddQuestion() {
                   setOptions(newOpt);
                 }}
               />
+
               <label className="radio-label">
                 <input
                   type="radio"
@@ -201,9 +207,19 @@ function AddQuestion() {
         ) : (
           questionList.map((q, index) => (
             <div key={q.question_id} className="preview-question">
-              <strong>
-                Q{index + 1}: {q.question_text}
-              </strong>
+              <div className="question-text">
+                <p>
+                  <strong>Q{index + 1}:</strong>
+                </p>
+
+                <SyntaxHighlighter
+                  language="javascript"
+                  style={prism}
+                  showLineNumbers
+                >
+                  {q.question_text}
+                </SyntaxHighlighter>
+              </div>
 
               <ul>
                 {q.options.map((opt, i) => (
@@ -211,7 +227,7 @@ function AddQuestion() {
                     key={opt.option_number}
                     className={q.correct_option === i + 1 ? "correct" : ""}
                   >
-                    {String.fromCharCode(65 + i)}. {opt.option_text}
+                    {getOptionLabel(i)}. {opt.option_text}
                   </li>
                 ))}
               </ul>
@@ -220,6 +236,7 @@ function AddQuestion() {
                 <button className="edit-btn" onClick={() => handleEdit(index)}>
                   ✏️ Edit
                 </button>
+
                 <button
                   className="delete-btn"
                   onClick={() => handleDelete(index)}

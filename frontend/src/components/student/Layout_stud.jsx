@@ -8,7 +8,6 @@ export default function Layout() {
       <Sidebar />
       <Navbar />
       <div className="main-section">
-        
         <main>
           <Outlet />
         </main>

@@ -1,16 +1,15 @@
+import db from "../db.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+
 import {
   findAdminByEmail,
   createAdmin,
   updateRefreshToken,
-  findAdminByRefreshToken
+  findAdminByRefreshToken,
 } from "../models/adminModel.js";
 
-/* =========================
-   REGISTER ADMIN
-========================= */
-
+/* ================= REGISTER ADMIN ================= */
 export const registerAdmin = async (req, res) => {
   try {
     const { full_name, email, password, phone_number } = req.body;
@@ -30,177 +29,166 @@ export const registerAdmin = async (req, res) => {
       full_name,
       email,
       password_hash: hashedPassword,
-      phone_number
+      phone_number,
     });
 
     res.status(201).json({ message: "Admin registered successfully" });
-
   } catch (error) {
-    console.log(error);
+    console.log("Register admin error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
 
-/* =========================
-   LOGIN ADMIN
-========================= */
-
+/* ================= LOGIN ADMIN ================= */
 export const loginAdmin = async (req, res) => {
   try {
-    const rows = await findAdminByEmail(req.body.email);
+    const { email, password } = req.body;
 
-    if (!rows.length)
-      return res.status(401).json({ message: "Invalid credentials" });
+    const rows = await findAdminByEmail(email);
+    if (rows.length === 0) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
 
     const admin = rows[0];
 
-    const isMatch = await bcrypt.compare(
-      req.body.password,
-      admin.password_hash
-    );
-
-    if (!isMatch)
-      return res.status(401).json({ message: "Invalid credentials" });
+    const isMatch = await bcrypt.compare(password, admin.password_hash);
+    if (!isMatch) {
+      return res.status(401).json({ message: "Invalid email or password" });
+    }
 
     const accessToken = jwt.sign(
-      { id: admin.admin_id, role: "admin" },
+      { admin_id: admin.admin_id },
       process.env.JWT_SECRET,
-      { expiresIn: "15m" }
+      { expiresIn: "15m" },
     );
 
     const refreshToken = jwt.sign(
-      { id: admin.admin_id, role: "admin" },
+      { admin_id: admin.admin_id },
       process.env.JWT_REFRESH_SECRET,
-      { expiresIn: "7d" }
+      { expiresIn: "7d" },
     );
 
     await updateRefreshToken(admin.admin_id, refreshToken);
 
-    const cookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "Lax",
-    };
-
     res.cookie("accessToken", accessToken, {
-      ...cookieOptions,
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
       maxAge: 15 * 60 * 1000,
     });
 
     res.cookie("refreshToken", refreshToken, {
-      ...cookieOptions,
+      httpOnly: true,
+      secure: false,
+      sameSite: "lax",
       maxAge: 7 * 24 * 60 * 60 * 1000,
     });
 
     res.json({
-  message: "Admin login successful",
-  user: {
-    id: admin.admin_id,
-    full_name: admin.full_name,
-    role: "admin",
-  },
-});
-
+      message: "Login successful",
+      admin: {
+        admin_id: admin.admin_id,
+        full_name: admin.full_name,
+        email: admin.email,
+      },
+    });
   } catch (error) {
-    console.log(error);
+    console.log("Login admin error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
 
-/* =========================
-   LOGOUT ADMIN
-========================= */
-
+/* ================= LOGOUT ADMIN ================= */
 export const logoutAdmin = async (req, res) => {
   try {
     const refreshToken = req.cookies.refreshToken;
 
-    if (refreshToken) {
-      const rows = await findAdminByRefreshToken(refreshToken);
-
-      if (rows.length > 0) {
-        await updateRefreshToken(rows[0].admin_id, null);
-      }
+    if (!refreshToken) {
+      return res.status(400).json({ message: "Refresh token required" });
     }
 
-    const cookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "Lax",
-    };
+    const rows = await findAdminByRefreshToken(refreshToken);
 
-    res.clearCookie("accessToken", cookieOptions);
-    res.clearCookie("refreshToken", cookieOptions);
+    if (rows.length === 0) {
+      return res.status(403).json({ message: "Invalid refresh token" });
+    }
+
+    const admin = rows[0];
+    await updateRefreshToken(admin.admin_id, null);
+
+    res.clearCookie("accessToken");
+    res.clearCookie("refreshToken");
 
     res.json({ message: "Logout successful" });
-
   } catch (error) {
-    console.log(error);
+    console.log("Logout admin error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };
 
-/* =========================
-   REFRESH ACCESS TOKEN
-========================= */
-
-export const refreshAdminAccessToken = async (req, res) => {
+/* ================= REFRESH TOKEN ================= */
+export const refreshAccessToken = async (req, res) => {
   try {
     const refreshToken = req.cookies.refreshToken;
 
-    if (!refreshToken)
+    if (!refreshToken) {
       return res.status(401).json({ message: "Refresh token required" });
+    }
 
     const rows = await findAdminByRefreshToken(refreshToken);
-    if (rows.length === 0)
+
+    if (rows.length === 0) {
       return res.status(403).json({ message: "Invalid refresh token" });
+    }
 
-    jwt.verify(
-      refreshToken,
-      process.env.JWT_REFRESH_SECRET,
-      async (err, decoded) => {
-        if (err)
-          return res.status(403).json({
-            message: "Invalid or expired refresh token"
-          });
-
-        /* 🔥 ROTATE REFRESH TOKEN */
-        const newRefreshToken = jwt.sign(
-          { id: decoded.id, role: "admin" },
-          process.env.JWT_REFRESH_SECRET,
-          { expiresIn: "7d" }
-        );
-
-        const newAccessToken = jwt.sign(
-          { id: decoded.id, role: "admin" },
-          process.env.JWT_SECRET,
-          { expiresIn: "15m" }
-        );
-
-        await updateRefreshToken(decoded.id, newRefreshToken);
-
-        const cookieOptions = {
-          httpOnly: true,
-          secure: process.env.NODE_ENV === "production",
-          sameSite: "Strict",
-        };
-
-        res.cookie("accessToken", newAccessToken, {
-          ...cookieOptions,
-          maxAge: 15 * 60 * 1000,
-        });
-
-        res.cookie("refreshToken", newRefreshToken, {
-          ...cookieOptions,
-          maxAge: 7 * 24 * 60 * 60 * 1000,
-        });
-
-        res.json({ message: "Token refreshed" });
+    jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET, (err, decoded) => {
+      if (err) {
+        return res
+          .status(403)
+          .json({ message: "Invalid or expired refresh token" });
       }
+
+      const newAccessToken = jwt.sign(
+        { admin_id: decoded.admin_id },
+        process.env.JWT_SECRET,
+        { expiresIn: "15m" },
+      );
+
+      res.cookie("accessToken", newAccessToken, {
+        httpOnly: true,
+        secure: false,
+        sameSite: "strict",
+        maxAge: 15 * 60 * 1000,
+      });
+
+      res.json({ message: "Access token refreshed" });
+    });
+  } catch (error) {
+    console.log("Refresh token error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+};
+
+/* ================= FIND CURRENT ADMIN ================= */
+export const findAdmin = async (req, res) => {
+  try {
+    const adminId = req.user.id; // 🔴 changed from req.admin.admin_id
+
+    const [rows] = await db.query(
+      "SELECT admin_id, full_name, email FROM admins WHERE admin_id = ?",
+      [adminId],
     );
 
+    if (rows.length === 0) {
+      return res.status(404).json({ message: "Admin not found" });
+    }
+
+    console.log("find Admin call :", rows[0]);
+    res.json({
+      admin: rows[0],
+    });
   } catch (error) {
-    console.log(error);
+    console.error("ME route error:", error);
     res.status(500).json({ message: "Server error" });
   }
 };

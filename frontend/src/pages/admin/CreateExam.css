@@ -1,126 +1,109 @@
-/* Page background */
+/* Page Background */
 .create-exam-page {
+  min-height: calc(100vh - 60px);
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 90vh;
+  padding: 80px 20px 20px 20px;  /* 👈 ADD MORE TOP SPACE */
   background: linear-gradient(120deg, #f0f4ff, #d9e4ff);
-  font-family: "Arial", sans-serif;
 }
 
-/* Card style */
+/* Glass Card */
 .create-exam-card {
-  background: #fff;
-  padding: 40px;
-  border-radius: 12px;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
-  width: 500px;
+  width: 100%;
+  max-width: 950px;
+  background: rgba(255, 255, 255, 0.95);
+  backdrop-filter: blur(10px);
+  border-radius: 18px;
+  padding: 25px 30px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
 }
 
+/* Title */
 .create-exam-card h2 {
+  grid-column: 1 / -1;
   text-align: center;
-  /* margin-bottom: 10px; */
-  color: #1f3c88;
-  margin-top: 0px;
+ 
+  /* padding-bottom: 10px; */
+  /* border-bottom: 2px solid #eee; */
 }
 
-/* Form groups */
+/* Grid Layout */
+.create-exam-card {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 14px 20px;
+}
+
+/* Full width items */
+.create-exam-card h2,
+.create-exam-card button,
+.create-exam-card textarea,
+.create-exam-card .full-width {
+  grid-column: 1 / -1;
+}
+
+/* Form group */
 .form-group {
   display: flex;
   flex-direction: column;
-  margin-bottom: 10px;
 }
 
+/* Labels */
 .form-group label {
-  margin-bottom: 6px;
-  font-weight: bold;
-  color: #333;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  color: #000000;
 }
 
+/* Inputs */
 .form-group input,
-.form-group textarea {
-  padding: 10px 12px;
+.form-group textarea,
+.form-group select {
+  padding: 8px 10px;
   border-radius: 8px;
-  border: 1px solid #ccc;
-  font-size: 15px;
-  transition: all 0.2s ease;
+  border: 1px solid #ddd;
+  font-size: 13px;
+  transition: 0.2s ease;
 }
 
-.form-group input:focus,
-.form-group textarea:focus {
-  border-color: #1f3c88;
-  outline: none;
-  box-shadow: 0 0 5px rgba(31, 60, 136, 0.3);
-}
-
+/* Compact textarea */
 .form-group textarea {
-  resize: vertical;
-  min-height: 80px;
+  min-height: 60px;
+  resize: none;
 }
 
-/* Row for Duration + Total Marks */
-.form-row {
-  display: flex;
-  gap: 20px;
+/* Focus */
+.form-group input:focus,
+.form-group textarea:focus,
+.form-group select:focus {
+  border-color: #667eea;
+  box-shadow: 0 0 5px rgba(102, 126, 234, 0.4);
+  outline: none;
 }
 
-/* Submit button */
+/* Button */
 .submit-btn {
-  width: 100%;
-  padding: 12px;
-  background-color: #1f3c88;
-  color: #fff;
-  font-size: 16px;
+  grid-column: 1 / -1;
+  padding: 10px;
+  background: linear-gradient(135deg, #667eea, #764ba2);
+  color: white;
   border: none;
   border-radius: 8px;
+  font-size: 14px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: 0.3s ease;
 }
 
 .submit-btn:hover {
-  background-color: #0d255c;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
 }
 
-/* Dropdowns styling (last two fields) */
-.create-exam-card select {
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid #ccc;
-  font-size: 15px;
-  transition: all 0.2s ease;
-  background-color: #f9f9f9;
-  appearance: none; /* removes default arrow for modern look */
-}
-
-.create-exam-card select:focus {
-  border-color: #1f3c88;
-  box-shadow: 0 0 5px rgba(31, 60, 136, 0.3);
-  outline: none;
-}
-
-/* Special background for last dropdowns */
-.create-exam-card .form-group select:last-of-type {
-  background-color: #e6f0ff; /* subtle blue highlight */
-  border-color: #1f3c88;
-}
-
-/* New Domain Input when visible */
-.create-exam-card .form-group input[type="text"] {
-  background-color: #fff7e6;
-  border: 1px solid #ff9800;
-  transition: all 0.2s ease;
-}
-
-.create-exam-card .form-group input[type="text"]:focus {
-  border-color: #ff9800;
-  box-shadow: 0 0 5px rgba(255, 152, 0, 0.3);
-  outline: none;
-}
-
-/* Add arrow icon for select (optional for styling) */
-.create-exam-card select {
-  background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg%20width%3D%2210%22%20height%3D%227%22%20viewBox%3D%220%200%2010%207%22%20fill%3D%22none%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Cpath%20d%3D%22M0%201L5%206L10%201%22%20stroke%3D%22%23333%22%20stroke-width%3D%222%22/%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 12px center;
-  background-size: 10px 7px;
+/* Responsive */
+@media (max-width: 900px) {
+  .create-exam-card {
+    grid-template-columns: 1fr;
+  }
 }

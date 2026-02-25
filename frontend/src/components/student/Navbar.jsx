@@ -1,33 +1,49 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext";
+import api from "../../api/axios"; // ✅ import your axios instance
 import "./Navbar.css";
+
 export default function Navbar() {
   const navigate = useNavigate();
-  const { user, setUser } = useAuth();
 
+  const [studentName, setStudentName] = useState("");
   const [showDropdown, setShowDropdown] = useState(false);
 
-  const firstName = user?.full_name?.split(" ")[0] || "";
+  // ✅ Fetch student info from backend using cookie (auto sent)
+  useEffect(() => {
+    const fetchStudent = async () => {
+      try {
+        const res = await api.get("/api/auth/student/me"); // no withCredentials needed
 
-  const getInitials = (name) => {
-    if (!name) return "A";
-    return name[0].toUpperCase();
+        setStudentName(res.data.student.full_name);
+      } catch (error) {
+        console.log("Not authenticated", error);
+        navigate("/login/student");
+      }
+    };
+
+    fetchStudent();
+  }, [navigate]);
+
+  // ✅ Logout
+  const handleLogout = async () => {
+    try {
+      await api.post("/api/auth/student/logout"); // cookie auto included
+      navigate("/login/student");
+    } catch (error) {
+      console.error("Logout error:", error);
+    }
   };
 
- const handleLogout = async () => {
-  try {
-    await fetch("http://localhost:5000/api/auth/logout", {
-      method: "POST",
-      credentials: "include",
-    });
-
-    setUser(null); // clear context
-    navigate("/");
-  } catch (error) {
-    console.error("Logout failed:", error);
-  }
-};
+  // ✅ Get initials
+  const getInitials = (name) => {
+    if (!name) return "S";
+    return name
+      .split(" ")
+      .map((w) => w[0])
+      .join("")
+      .toUpperCase();
+  };
 
   return (
     <header className="navbar">
@@ -43,10 +59,10 @@ export default function Navbar() {
             className="avatar"
             onClick={() => setShowDropdown(!showDropdown)}
           >
-            {getInitials(firstName)}
+            {getInitials(studentName)}
           </div>
 
-          <span className="name">{firstName}</span>
+          <span className="name">{studentName}</span>
 
           {showDropdown && (
             <div className="dropdown">

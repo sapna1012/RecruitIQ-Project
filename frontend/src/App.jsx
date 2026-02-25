@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+
 import Layout from "./components/admin/Layout";
 import Layout_stud from "./components/student/Layout_stud";
 import FullScreenLayout from "./components/student/FullScreenLayout";
@@ -21,19 +22,16 @@ import ExamInstructions from "./exam/ExamInstructions";
 import ExamStart from "./exam/ExamStart";
 import ExamResult from "./exam/ExamResult";
 
-import ProtectedRoute from "./home/ProtectedRoute";
-import { AuthProvider } from "./context/AuthContext";
-import "./App.css";
-// import axios from "axios";
+import ProtectedAdminRoute from "./auth/ProtectedAdminRoute";
+import ProtectedStudentRoute from "./auth/ProtectedStudentRoute";
 
-// axios.defaults.withCredentials = true;
+import "./App.css";
 
 function App() {
   return (
     <BrowserRouter>
       <Routes>
-
-        {/* ================= PUBLIC ROUTES ================= */}
+        {/* Public routes */}
         <Route path="/" element={<HomePage />} />
         <Route path="/register" element={<RegisterRole />} />
         <Route path="/register/student" element={<StudentRegister />} />
@@ -42,60 +40,37 @@ function App() {
         <Route path="/login/admin" element={<LoginAdmin />} />
         <Route path="/login/student" element={<LoginStudent />} />
 
-       {/* ================= ADMIN ROUTES (WITH SIDEBAR) ================= */}
-<Route
-  element={
-    <ProtectedRoute roleRequired="admin">
-      <Layout />
-    </ProtectedRoute>
-  }
->
-  <Route path="/AdminDashboard" element={<AdminDashboard />} />
-  <Route path="/exams" element={<ExamManagement />} />
-  <Route path="/create-exam" element={<CreateExam />} />
-</Route>
+        {/* Admin protected routes */}
+        <Route element={<ProtectedAdminRoute />}>
+          <Route element={<Layout />}>
+            <Route path="/AdminDashboard" element={<AdminDashboard />} />
+            <Route path="/exams" element={<ExamManagement />} />
+            <Route path="/create-exam" element={<CreateExam />} />
+          </Route>
 
-
-{/* ================= ADD QUESTION (FULL SCREEN, NO SIDEBAR) ================= */}
-<Route
-  element={
-    <ProtectedRoute roleRequired="admin">
-      <FullScreenLayout />
-    </ProtectedRoute>
-  }
->
-  <Route path="/add-question/:examId" element={<AddQuestion />} />
-</Route>
-
-
-        {/* ================= STUDENT ROUTES (WITH SIDEBAR) ================= */}
-        <Route
-          element={
-            <ProtectedRoute roleRequired="student">
-              <Layout_stud />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/StudentDashboard" element={<StudentDashboard />} />
+          <Route element={<FullScreenLayout />}>
+            <Route path="/add-question/:examId" element={<AddQuestion />} />
+          </Route>
         </Route>
 
-        {/* ================= STUDENT EXAM ROUTES (FULL SCREEN, NO SIDEBAR) ================= */}
-        <Route
-          element={
-            <ProtectedRoute roleRequired="student">
-              <FullScreenLayout />
-            </ProtectedRoute>
-          }
-        >
-          <Route path="/exam/instructions/:examId" element={<ExamInstructions />} />
-          <Route path="/exam/start/:examId" element={<ExamStart />} />
-          <Route path="/exam-result" element={<ExamResult />} />
-        </Route>
+        {/* Student protected routes */}
+        <Route element={<ProtectedStudentRoute />}>
+          <Route element={<Layout_stud />}>
+            <Route path="/StudentDashboard" element={<StudentDashboard />} />
+          </Route>
 
+          <Route element={<FullScreenLayout />}>
+            <Route
+              path="/exam/instructions/:examId"
+              element={<ExamInstructions />}
+            />
+
+            <Route path="/exam/start/:examId" element={<ExamStart />} />
+            <Route path="/exam-result" element={<ExamResult />} />
+          </Route>
+        </Route>
       </Routes>
     </BrowserRouter>
-
-    
   );
 }
 

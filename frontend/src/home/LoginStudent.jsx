@@ -1,70 +1,56 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import Swal from "sweetalert2";
-import "./Register.css"; // reuse same CSS
+import api from "../api/axios"; // centralized axios
+import "./Register.css";
 
 function LoginStudent() {
- 
   const [formData, setFormData] = useState({
     email: "",
     password: "",
   });
 
   const navigate = useNavigate();
-const { setUser } = useAuth();
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
- const handleSubmit = async (e) => {
-  e.preventDefault();
+  const handleSubmit = async (e) => {
+    e.preventDefault();
 
-  try {
-    const res = await fetch(
-     "http://localhost:5000/api/auth/student/login",
+    try {
+      // Login via centralized axios
+      const res = await api.post("/api/auth/student/login", formData);
+      const data = res.data;
 
+      // ✅ Success message
+      Swal.fire({
+        icon: "success",
+        title: "Login Successful 🎉",
+        showConfirmButton: false,
+        timer: 1500,
+      });
 
-      {
-        method: "POST",
-         credentials: "include", // ✅ VERY IMPORTANT
-        headers: { "Content-Type": "application/json" },
-       
-        body: JSON.stringify(formData),
-      }
-    );
-
-    const data = await res.json();
-    console.log(data);
-
-
-    if (!res.ok) {
-      
-      alert(data.message || "Login failed");
-      return;
+      // Redirect to student dashboard
+      navigate("/StudentDashboard");
+    } catch (error) {
+      console.error("Login error:", error);
+      Swal.fire({
+        icon: "error",
+        title: "Login Failed",
+        text: error.response?.data?.message || "Server error",
+      });
     }
-
-    // ✅ Do NOT store tokens
-    // Cookies are automatically saved by browser
-setUser(data.student); 
-    navigate("/StudentDashboard");
-
-  } catch (err) {
-    console.error(err);
-    alert("Server error");
-  }
-};
-
-
+  };
 
   return (
     <div className="register-page">
       <div className="register-card">
-
         {/* LEFT IMAGE SIDE */}
         <div className="card-left">
           <h3>Navigating your next step!</h3>
-          <img src="/public/images/sideimg.png" alt="Internship" />
+          <img src="/images/sideimg.png" alt="Internship" />
           <p>Learn. Grow. Lead.</p>
         </div>
 
@@ -73,9 +59,7 @@ setUser(data.student);
           <h2>Login to Recruit IQ</h2>
           <p className="subtitles">Continue your internship journey</p>
 
-         
           <form onSubmit={handleSubmit}>
-
             <div className="input-group">
               <input
                 type="email"
@@ -96,7 +80,7 @@ setUser(data.student);
               <label>Password</label>
             </div>
 
-            <button type="submit" className="register-btn" >
+            <button type="submit" className="register-btn">
               Login
             </button>
 
@@ -110,15 +94,11 @@ setUser(data.student);
                 Register
               </span>
             </p>
-
           </form>
-         
         </div>
-
       </div>
     </div>
   );
 }
 
 export default LoginStudent;
-

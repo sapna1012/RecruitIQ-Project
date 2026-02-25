@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import api from "../../api/axios"; // centralized axios
 
 import "./AdminDashboard.css";
 import {
@@ -13,6 +14,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
+// ... your static data (examData, applicantTrend, stats, etc.)
 // Sample Data
 const examData = [
   { day: "Mon", pass: 45, fail: 12 },
@@ -95,15 +97,9 @@ export default function MainContent() {
   useEffect(() => {
     const verifyAdmin = async () => {
       try {
-        const res = await fetch(
-          "http://localhost:5000/api/auth/me",
-          {
-            method: "GET",
-            credentials: "include", // ✅ important
-          }
-        );
-
-        if (!res.ok) {
+        const res = await api.get("/api/auth/admin/me"); // ✅ centralized axios, cookies included
+        if (!res.data?.admin) {
+          console.log(res.data);
           navigate("/login/admin");
         }
       } catch (error) {
@@ -116,7 +112,6 @@ export default function MainContent() {
 
   return (
     <div className="main-content">
-      {/* Stats Grid */}
       <div className="stats-grid">
         {stats.map((stat) => (
           <div className="stat-card" key={stat.title}>
