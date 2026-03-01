@@ -114,18 +114,31 @@ export default function ExamStart() {
       "0",
     )}`;
 
-  const handleSubmit = () => {
-    const correctCount = Object.keys(answers).length;
+  const handleSubmit = async () => {
+  try {
+  const formattedAnswers = Object.entries(answers).map(
+  ([question_id, selected_option_id]) => ({
+    question_id: parseInt(question_id),
+    selected_option_id: selected_option_id,
+  })
+);
 
-    navigate("/exam-result", {
-      state: {
-        totalQuestions: questions.length,
-        correct: correctCount,
-        incorrect: questions.length - correctCount,
-        passingScore: exam?.passing_score || 40,
-      },
+    const response = await api.post("/api/students/submit", {
+      exam_id: parseInt(examId),
+      answers: formattedAnswers,
     });
-  };
+
+    const resultData = response.data;
+
+    navigate(`/exam-result/${examId}`, {
+      state: resultData,
+    });
+
+  } catch (error) {
+    console.error("Submit failed:", error);
+    alert("Failed to submit exam");
+  }
+};
 
   const q = questions[currentIndex];
 
@@ -166,18 +179,18 @@ export default function ExamStart() {
               </div>
 
               <div className="options">
-                {q.options.map((o) => (
-                  <label key={o.option_number} className="option">
-                    <input
-                      type="radio"
-                      checked={answers[q.question_id] === o.option_number}
-                      onChange={() =>
-                        handleAnswer(q.question_id, o.option_number)
-                      }
-                    />
-                    {o.option_text}
-                  </label>
-                ))}
+ {q.options.map((o) => (
+  <label key={o.option_id} className="option">
+    <input
+      type="radio"
+      checked={answers[q.question_id] === o.option_id}
+      onChange={() =>
+        handleAnswer(q.question_id, o.option_id)
+      }
+    />
+    {o.option_text}
+  </label>
+))}
               </div>
 
               <div className="bottom-bar">

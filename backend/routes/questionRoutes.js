@@ -17,13 +17,13 @@ router.use(verifyToken);
 // add question (admin only)
 router.post("/", requireRole("admin"), async (req, res) => {
   try {
-    const { exam_id, question_text, options, correct_option } = req.body;
+    const { exam_id, question_text, options, correct_option_index } = req.body;
 
     const questionId = await addQuestion(
       exam_id,
       question_text,
       options,
-      correct_option,
+      correct_option_index,
     );
 
     res.status(201).json({
@@ -50,12 +50,13 @@ router.get("/:examId", async (req, res) => {
         questionsMap[row.question_id] = {
           question_id: row.question_id,
           question_text: row.question_text,
-          correct_option: row.correct_option,
+          correct_option_id: row.correct_option_id,
           options: [],
         };
       }
 
       questionsMap[row.question_id].options.push({
+        option_id: row.option_id,
         option_number: row.option_number,
         option_text: row.option_text,
       });
@@ -72,9 +73,9 @@ router.get("/:examId", async (req, res) => {
 router.put("/:id", requireRole("admin"), async (req, res) => {
   try {
     const { id } = req.params;
-    const { question_text, correct_option, options } = req.body;
+    const { question_text, correct_option_index, options } = req.body;
 
-    await updateQuestion(id, question_text, correct_option, options);
+    await updateQuestion(id, question_text, correct_option_index, options);
 
     res.json({ message: "Question updated successfully" });
   } catch (err) {

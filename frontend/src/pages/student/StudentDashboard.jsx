@@ -18,52 +18,7 @@ export default function StudentDashboard() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
 
-  // useEffect(() => {
-  //   const fetchStudentData = async () => {
-  //     try {
-  //       // 1️⃣ Fetch student info
-  //       const { data: studentData } = await api.get("/api/auth/student/me");
-  //       console.log(studentData);
-  //       setStudent(studentData);
-
-  //       // 2️⃣ Fetch assigned exams
-  //       const { data: examsData } = await api.get(
-  //         `/api/students/${studentData.id}/exams`,
-  //       );
-  //       setExams(examsData);
-  //     } catch (err) {
-  //       console.error(err);
-  //       navigate("/login/student");
-  //     } finally {
-  //       setLoading(false);
-  //     }
-  //   };
-
-  //   fetchStudentData();
-  // }, [navigate]);
-  // useEffect(() => {
-  //   const fetchStudentData = async () => {
-  //     try {
-  //       // 1️⃣ Fetch student info
-  //       const { data } = await api.get("/api/auth/student/me");
-  //       const studentInfo = data.student;
-  //       console.log("Student info:", studentInfo);
-  //       setStudent(studentInfo);
-
-  //       // 2️⃣ Fetch assigned exams using correct ID
-  //       const { data: examsData } = await api.get(
-  //         `/api/students/${studentInfo.student_id}/exams`,
-  //       );
-  //       console.log("Exams:", examsData);
-  //       setExams(examsData);
-  //     } catch (err) {
-  //       console.error("Error fetching student data or exams:", err);
-  //       navigate("/login/student");
-  //     }
-  //   };
-
-  //   fetchStudentData();
-  // }, [navigate]);
+ 
   useEffect(() => {
     const fetchStudentData = async () => {
       try {
@@ -126,7 +81,7 @@ export default function StudentDashboard() {
               <p className="muted">No exams assigned yet</p>
             )}
 
-            {exams.map((exam) => (
+            {/* {exams.map((exam) => (
               <div key={exam.exam_id} className="exam-item">
                 <div>
                   <div className="exam-title">{exam.title}</div>
@@ -143,7 +98,55 @@ export default function StudentDashboard() {
                   Start Exam
                 </button>
               </div>
-            ))}
+            ))} */}
+            {exams.map((exam) => {
+  const now = new Date();
+  const resultTime = exam.result_display_time
+    ? new Date(exam.result_display_time)
+    : null;
+//after debbugging remove the true keyword
+  const isResultEnabled ="true";
+    exam.result_mode === "immediate" ||
+    (exam.result_mode === "scheduled" &&
+      resultTime &&
+      now >= resultTime);
+      console.log("isResultEnabled:", isResultEnabled);
+
+  return (
+    <div key={exam.exam_id} className="exam-item">
+      <div>
+        <div className="exam-title">{exam.title}</div>
+        <div className="exam-meta">{exam.duration} mins</div>
+      </div>
+
+      <div style={{ display: "flex", gap: "10px" }}>
+        {/* Start Button */}
+        <button
+          className="exam-btn"
+          onClick={() =>
+            navigate(`/exam/instructions/${exam.exam_id}`, {
+              state: { exam },
+            })
+          }
+        >
+          Start Exam
+        </button>
+
+        {/* View Result Button */}
+      <button
+  className="exam-btn result-btn"
+  disabled={!isResultEnabled}
+  onClick={() => {
+    console.log("Clicked View Result", exam.exam_id);
+    navigate(`/exam-result/${exam.exam_id}`);
+  }}
+>
+  View Result
+</button>
+      </div>
+    </div>
+  );
+})}
           </div>
 
           {/* Internship */}

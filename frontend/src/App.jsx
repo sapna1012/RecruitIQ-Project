@@ -66,6 +66,10 @@ function App() {
             />
 
             <Route path="/exam/start/:examId" element={<ExamStart />} />
+             <Route
+      path="/exam-result/:examId"
+      element={<ExamResult />}
+    />
             <Route path="/exam-result" element={<ExamResult />} />
           </Route>
         </Route>

@@ -2,37 +2,65 @@
 // models/questionModel.js
 import db from "../db.js";
 
-// Add question
+/* ==========================================================
+   ADD QUESTION (Correct Professional Version)
+========================================================== */
 export const addQuestion = async (
   exam_id,
   question_text,
   options,
-  correct_option,
+  correct_option_index // 0-based index from frontend
 ) => {
-  const sqlQ =
-    "INSERT INTO questions (exam_id, question_text, correct_option) VALUES (?, ?, ?)";
-  const [result] = await db.query(sqlQ, [
-    exam_id,
-    question_text,
-    correct_option,
-  ]);
+  const connection = await db.getConnection();
+  await connection.beginTransaction();
 
-  const questionId = result.insertId;
+  try {
+    // 1️⃣ Insert question first (without correct_option_id)
+    const [questionResult] = await connection.query(
+      "INSERT INTO questions (exam_id, question_text) VALUES (?, ?)",
+      [exam_id, question_text]
+    );
 
-  const sqlO =
-    "INSERT INTO options (question_id, option_number, option_text) VALUES ?";
-  const optionData = options.map((opt, index) => [questionId, index + 1, opt]);
+    const questionId = questionResult.insertId;
 
-  await db.query(sqlO, [optionData]);
+    let savedCorrectOptionId = null;
 
-  return questionId;
+    // 2️⃣ Insert options one by one
+    for (let i = 0; i < options.length; i++) {
+      const [optionResult] = await connection.query(
+        "INSERT INTO options (question_id, option_number, option_text) VALUES (?, ?, ?)",
+        [questionId, i + 1, options[i]]
+      );
+
+      if (i === correct_option_index) {
+        savedCorrectOptionId = optionResult.insertId;
+      }
+    }
+
+    // 3️⃣ Update question with REAL option_id
+    await connection.query(
+      "UPDATE questions SET correct_option_id = ? WHERE question_id = ?",
+      [savedCorrectOptionId, questionId]
+    );
+
+    await connection.commit();
+    return questionId;
+
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 };
 
-// Get questions by exam
+/* ==========================================================
+   GET QUESTIONS BY EXAM
+========================================================== */
 export const getQuestionsByExam = async (exam_id) => {
   const sql = `
-    SELECT q.question_id, q.question_text, q.correct_option,
-           o.option_number, o.option_text
+    SELECT q.question_id, q.question_text, q.correct_option_id,
+           o.option_id, o.option_number, o.option_text
     FROM questions q
     JOIN options o ON q.question_id = o.question_id
     WHERE q.exam_id = ?
@@ -42,28 +70,64 @@ export const getQuestionsByExam = async (exam_id) => {
   return rows;
 };
 
-// Update question
+/* ==========================================================
+   UPDATE QUESTION (Correct Version)
+========================================================== */
 export const updateQuestion = async (
   question_id,
   question_text,
-  correct_option,
-  options,
+  correct_option_index,
+  options
 ) => {
-  await db.query(
-    "UPDATE questions SET question_text = ?, correct_option = ? WHERE question_id = ?",
-    [question_text, correct_option, question_id],
-  );
+  const connection = await db.getConnection();
+  await connection.beginTransaction();
 
-  await db.query("DELETE FROM options WHERE question_id = ?", [question_id]);
+  try {
+    // 1️⃣ Update only question_text first
+    await connection.query(
+      "UPDATE questions SET question_text = ? WHERE question_id = ?",
+      [question_text, question_id]
+    );
 
-  const sqlO =
-    "INSERT INTO options (question_id, option_number, option_text) VALUES ?";
-  const optionData = options.map((opt, index) => [question_id, index + 1, opt]);
+    // 2️⃣ Delete old options
+    await connection.query(
+      "DELETE FROM options WHERE question_id = ?",
+      [question_id]
+    );
 
-  await db.query(sqlO, [optionData]);
+    let savedCorrectOptionId = null;
+
+    // 3️⃣ Insert new options
+    for (let i = 0; i < options.length; i++) {
+      const [optionResult] = await connection.query(
+        "INSERT INTO options (question_id, option_number, option_text) VALUES (?, ?, ?)",
+        [question_id, i + 1, options[i]]
+      );
+
+      if (i === correct_option_index) {
+        savedCorrectOptionId = optionResult.insertId;
+      }
+    }
+
+    // 4️⃣ Update correct_option_id with new real option_id
+    await connection.query(
+      "UPDATE questions SET correct_option_id = ? WHERE question_id = ?",
+      [savedCorrectOptionId, question_id]
+    );
+
+    await connection.commit();
+
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
 };
 
-// Delete question
+/* ==========================================================
+   DELETE QUESTION
+========================================================== */
 export const deleteQuestion = async (question_id) => {
   await db.query("DELETE FROM questions WHERE question_id = ?", [question_id]);
 };
