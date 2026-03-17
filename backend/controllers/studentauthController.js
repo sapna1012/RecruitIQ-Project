@@ -10,8 +10,8 @@ import {
   getExamsByDomain,
   assignExamToStudent,
 } from "../models/studentModel.js";
-import { getStudentResult } from "../models/examModel.js";
 
+import { getStudentExams } from "../models/examModel.js";
 
 /* ================= REGISTER STUDENT ================= */
 export const registerStudentController = async (req, res) => {
@@ -234,17 +234,22 @@ export const findStudent = async (req, res) => {
   }
 };
 
-export const fetchStudentResult = async (req, res) => {
+
+
+export const fetchStudentExams = async (req, res) => {
   try {
-    const studentId = req.user.id;
-    const { examId } = req.params;
 
-    const result = await getStudentResult(studentId, examId);
+    const studentId = req.params.studentId;
 
-    res.json(result);
+    const exams = await getStudentExams(studentId);
 
-  } catch (error) {
-    console.error("RESULT ERROR:", error);
-    res.status(500).json({ message: error.message });
+    res.json({
+      server_time: new Date().toISOString(),   // ⭐ VERY IMPORTANT
+      exams
+    });
+
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: "Server Error" });
   }
 };

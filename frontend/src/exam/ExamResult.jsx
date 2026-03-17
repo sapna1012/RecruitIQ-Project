@@ -80,71 +80,64 @@
 //   );
 // }
 
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useEffect, useState } from "react";
-import api from "../api/axios";
+import { useLocation, useNavigate } from "react-router-dom";
+import { useEffect } from "react";
 import "./ExamResult.css";
 
 export default function ExamResult() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { examId } = useParams();
 
-  const [result, setResult] = useState({
-    totalQuestions: 0,
-    correct: 0,
-    incorrect: 0,
-    passingScore: 40,
-  });
+  const resultData = location.state;
 
-  // 1️⃣ If coming from submit → use state
+  // If page refreshed and state lost → redirect
   useEffect(() => {
-    if (location.state) {
-      setResult(location.state);
-    } else {
-      // 2️⃣ If page refreshed → fetch result from backend
-      fetchResult();
+    if (!resultData) {
+      navigate("/StudentDashboard");
     }
-  }, []);
+  }, [resultData, navigate]);
 
-  const fetchResult = async () => {
-    try {
-      const res = await api.get(`/api/students/result/${examId}`);
-      setResult(res.data);
-    } catch (error) {
-      console.error("Failed to fetch result", error);
-    }
-  };
+  if (!resultData) return null;
 
-  const { totalQuestions, correct, incorrect, passingScore } = result;
+  const {
+    totalQuestions = 0,
+    correct = 0,
+    wrong = 0,
+    percentage = 0,
+    score = 0,
+    totalMarks = 0,
+  } = resultData;
 
-  const percentage = totalQuestions
-    ? Math.round((correct / totalQuestions) * 100)
-    : 0;
-
+  const passingScore = 40;
   const passed = percentage >= passingScore;
 
   return (
     <div className="result-wrapper">
+      {/* PASS / FAIL ICON */}
       <div className={`status-icon ${passed ? "pass" : "fail"}`}>
         {passed ? "✓" : "✕"}
       </div>
 
       <h1>Exam Completed</h1>
+
       <p className="subtitle">
         {passed
           ? "Congratulations! You have passed the exam"
-          : "Unfortunately, you didn't meet the passing criteria"}
+          : "Unfortunately, you did not meet the passing criteria"}
       </p>
 
+      {/* SCORE CARD */}
       <div className="score-card">
+        {/* HEADER */}
         <div className="score-header">
           <span className="score">{percentage}%</span>
+
           <span className={`badge ${passed ? "pass" : "fail"}`}>
             {passed ? "Qualified" : "Not Qualified"}
           </span>
         </div>
 
+        {/* PROGRESS BAR */}
         <div className="progress-bar">
           <div
             className={`progress-fill ${passed ? "pass" : "fail"}`}
@@ -152,6 +145,14 @@ export default function ExamResult() {
           />
         </div>
 
+        {/* MARKS */}
+        <div className="marks">
+          <h3>
+            Score : {score} / {totalMarks}
+          </h3>
+        </div>
+
+        {/* STATS */}
         <div className="stats-result">
           <div className="stat-box">
             <p>Total Questions</p>
@@ -165,11 +166,12 @@ export default function ExamResult() {
 
           <div className="stat-box incorrect">
             <p>Incorrect</p>
-            <h2>{incorrect}</h2>
+            <h2>{wrong}</h2>
           </div>
         </div>
       </div>
 
+      {/* BUTTON */}
       <button
         className="back-btn"
         onClick={() => navigate("/StudentDashboard")}
@@ -178,4 +180,4 @@ export default function ExamResult() {
       </button>
     </div>
   );
-}      
+}

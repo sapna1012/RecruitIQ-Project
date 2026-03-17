@@ -7,6 +7,7 @@ import questionRoutes from "./routes/questionRoutes.js";
 import studentRoutes from "./routes/studentRoutes.js";
 import domainRoutes from "./routes/domainRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import resultRoutes from "./routes/resultRoutes.js";
 
 const app = express();
 app.use(express.json());
@@ -20,12 +21,14 @@ app.use(
   }),
 );
 
+app.use("/uploads", express.static("uploads"));
 // Routes
 app.use("/exams", examRoutes);
 app.use("/questions", questionRoutes);
 app.use("/api/students", studentRoutes);
 app.use("/api/domains", domainRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/results", resultRoutes);
 
 const PORT = process.env.PORT || 5000;
 

@@ -24,7 +24,7 @@ import ExamResult from "./exam/ExamResult";
 
 import ProtectedAdminRoute from "./auth/ProtectedAdminRoute";
 import ProtectedStudentRoute from "./auth/ProtectedStudentRoute";
-
+// import AuthRole from "./home/AuthRole";
 import "./App.css";
 
 function App() {
@@ -33,6 +33,7 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<HomePage />} />
+        {/* <Route path="/:type" element={<AuthRole />} /> */}
         <Route path="/register" element={<RegisterRole />} />
         <Route path="/register/student" element={<StudentRegister />} />
         <Route path="/register/admin" element={<AdminRegister />} />

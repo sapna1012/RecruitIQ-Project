@@ -12,11 +12,16 @@ function AddQuestion() {
   const { examId } = useParams();
 
   const [question, setQuestion] = useState("");
+  const [questionImage, setQuestionImage] = useState(null);
+
   const [options, setOptions] = useState(["", "", "", ""]);
+  const [optionImages, setOptionImages] = useState([null, null, null, null]);
+
   const [correct, setCorrect] = useState(1);
   const [questionList, setQuestionList] = useState([]);
   const [editIndex, setEditIndex] = useState(null);
-  const [optionType, setOptionType] = useState("number");
+   const [optionType, setOptionType] = useState("number");
+  
 
   // Fetch questions + exam details
   useEffect(() => {
@@ -51,10 +56,23 @@ function AddQuestion() {
   };
 
   const submitQuestion = async () => {
-    if (!question || options.some((opt) => opt.trim() === "")) {
-      Swal.fire("Oops...", "Please fill all fields", "error");
-      return;
-    }
+    // if (!question /*|| options.some((o) => o.trim() === "")*/) {
+    //   Swal.fire("Oops", "Fill all fields", "error");
+    //   return;
+    // }
+
+    const formData = new FormData();
+    formData.append("exam_id", examId);
+    formData.append("question_text", question);
+    formData.append("correct_option", correct);
+
+    options.forEach((o) => formData.append("options[]", o));
+
+    if (questionImage) formData.append("question_image", questionImage);
+
+    optionImages.forEach((img) => {
+      if (img) formData.append("option_images", img);
+    });
 
     try {
       if (editIndex !== null) {
@@ -62,80 +80,35 @@ function AddQuestion() {
 
         await api.put(`/questions/${q.question_id}`, {
           question_text: question,
-          options,
           correct_option: correct,
-        });
-
-        const updatedList = [...questionList];
-        updatedList[editIndex] = {
-          ...q,
-          question_text: question,
-          correct_option: correct,
-          options: options.map((text, i) => ({
-            option_number: i + 1,
-            option_text: text,
+          options: options.map((opt, i) => ({
+            option_text: opt,
+            option_image: q.options[i]?.option_image || null,
           })),
-        };
-
-        setQuestionList(updatedList);
-        setEditIndex(null);
-        Swal.fire("Updated!", "Question updated successfully.", "success");
-      } else {
-        const res = await api.post("/questions", {
-          exam_id: examId,
-          question_text: question,
-          options,
-          correct_option: correct,
         });
 
-        setQuestionList([
-          ...questionList,
-          {
-            question_id: res.data.questionId,
-            question_text: question,
-            correct_option: correct,
-            options: options.map((text, i) => ({
-              option_number: i + 1,
-              option_text: text,
-            })),
-          },
-        ]);
+        Swal.fire("Updated!", "Question updated successfully", "success");
+        setEditIndex(null);
+      } else {
+        await api.post("/questions", formData, {
+          headers: { "Content-Type": "multipart/form-data" },
+        });
 
-        Swal.fire("Added!", "Question added successfully.", "success");
+        Swal.fire("Added!", "Question added successfully", "success");
       }
 
       // Reset form
       setQuestion("");
       setOptions(["", "", "", ""]);
+      setOptionImages([null, null, null, null]);
       setCorrect(1);
+      setQuestionImage(null);
+
+      const res = await api.get(`/questions/${examId}`);
+      setQuestionList(res.data);
     } catch (err) {
       console.error(err);
-      Swal.fire("Error", "Database operation failed", "error");
-    }
-  };
-
-  const handleDelete = async (index) => {
-    const q = questionList[index];
-
-    const result = await Swal.fire({
-      title: "Are you sure?",
-      text: "This question will be deleted!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#4f46e5",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    });
-
-    if (result.isConfirmed) {
-      try {
-        await api.delete(`/questions/${q.question_id}`);
-        setQuestionList(questionList.filter((_, i) => i !== index));
-        Swal.fire("Deleted!", "Question deleted successfully.", "success");
-      } catch (err) {
-        console.error(err);
-        Swal.fire("Error", "Could not delete question", "error");
-      }
+      Swal.fire("Error", "Operation failed", "error");
     }
   };
 
@@ -145,6 +118,25 @@ function AddQuestion() {
     setOptions(q.options.map((o) => o.option_text));
     setCorrect(q.correct_option);
     setEditIndex(index);
+  };
+
+  const handleDelete = async (index) => {
+    const q = questionList[index];
+
+    const result = await Swal.fire({
+      title: "Are you sure?",
+      text: "This question will be deleted!",
+      icon: "warning",
+      confirmButtonColor: "#4f46e5",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes, delete it!",
+    });
+
+    if (result.isConfirmed) {
+      await api.delete(`/questions/${q.question_id}`);
+      setQuestionList(questionList.filter((_, i) => i !== index));
+      Swal.fire("Deleted!", "Question deleted", "success");
+    }
   };
 
   return (
@@ -163,6 +155,12 @@ function AddQuestion() {
           onChange={(e) => setQuestion(e.target.value)}
         />
 
+        <label>Question Image</label>
+        <input
+          type="file"
+          onChange={(e) => setQuestionImage(e.target.files[0])}
+        />
+
         <div className="options-grid">
           {options.map((opt, i) => (
             <div key={i} className="option-row">
@@ -171,9 +169,18 @@ function AddQuestion() {
                 placeholder={`Option ${getOptionLabel(i)}`}
                 value={opt}
                 onChange={(e) => {
-                  const newOpt = [...options];
-                  newOpt[i] = e.target.value;
-                  setOptions(newOpt);
+                  const arr = [...options];
+                  arr[i] = e.target.value;
+                  setOptions(arr);
+                }}
+              />
+
+              <input
+                type="file"
+                onChange={(e) => {
+                  const imgs = [...optionImages];
+                  imgs[i] = e.target.files[0];
+                  setOptionImages(imgs);
                 }}
               />
 
@@ -195,6 +202,7 @@ function AddQuestion() {
         </button>
       </div>
 
+      {/* Preview Section */}
       <div className="preview-card">
         <h3>Added Questions</h3>
 
@@ -202,7 +210,6 @@ function AddQuestion() {
           <div className="preview-empty">
             <FaQuestionCircle className="preview-empty-icon" />
             <p>No questions added yet</p>
-            <span>Start adding questions to see preview here</span>
           </div>
         ) : (
           questionList.map((q, index) => (
@@ -213,21 +220,37 @@ function AddQuestion() {
                 </p>
 
                 <SyntaxHighlighter
+                
                   language="javascript"
                   style={prism}
-                  showLineNumbers
+                  
                 >
                   {q.question_text}
                 </SyntaxHighlighter>
               </div>
 
+              {q.question_image && (
+                <img
+                  src={`http://localhost:5000/uploads/questions/${q.question_image}`}
+                  width="200"
+                  alt="question"
+                />
+              )}
+
               <ul>
                 {q.options.map((opt, i) => (
                   <li
-                    key={opt.option_number}
+                    key={i}
                     className={q.correct_option === i + 1 ? "correct" : ""}
                   >
                     {getOptionLabel(i)}. {opt.option_text}
+                    {opt.option_image && (
+                      <img
+                        src={`http://localhost:5000/uploads/options/${opt.option_image}`}
+                        width="100"
+                        alt="option"
+                      />
+                    )}
                   </li>
                 ))}
               </ul>
@@ -236,7 +259,6 @@ function AddQuestion() {
                 <button className="edit-btn" onClick={() => handleEdit(index)}>
                   ✏️ Edit
                 </button>
-
                 <button
                   className="delete-btn"
                   onClick={() => handleDelete(index)}

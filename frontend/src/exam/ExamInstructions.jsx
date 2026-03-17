@@ -11,6 +11,8 @@ export default function ExamInstructions() {
   const [exam, setExam] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const [totalQuestions, setTotalQuestions] = useState(0);
+
   useEffect(() => {
     const fetchExam = async () => {
       try {
@@ -31,8 +33,12 @@ export default function ExamInstructions() {
         );
 
         if (foundExam) {
-          setExam(foundExam);
-        } else {
+  setExam(foundExam);
+
+  // ⭐ FETCH QUESTIONS COUNT
+  const qRes = await api.get(`/questions/${examId}`);
+  setTotalQuestions(qRes.data.length);
+}else {
           setExam(null);
         }
       } catch (error) {
@@ -72,7 +78,7 @@ export default function ExamInstructions() {
             <span>📘</span>
             <div>
               <p>Total Questions</p>
-              <strong>{exam.total_questions || "N/A"}</strong>
+              <strong>{totalQuestions}</strong>
             </div>
           </div>
 
@@ -80,7 +86,7 @@ export default function ExamInstructions() {
             <span>🎯</span>
             <div>
               <p>Passing Score</p>
-              <strong>{exam.passing_score || "N/A"}%</strong>
+              <strong>{exam.passing_score || "40"}%</strong>
             </div>
           </div>
         </div>
@@ -90,13 +96,15 @@ export default function ExamInstructions() {
       <div className="ei-card">
         <h3>General Instructions</h3>
         <ul className="ei-instructions">
-          <li>✔ Multiple-choice questions</li>
-          <li>✔ {exam.duration} minutes total time</li>
-          <li>✔ Equal marks for each question</li>
-          <li>✔ Navigation allowed</li>
-          <li>✔ Mark questions for review</li>
-          <li>✔ Auto submit on timeout</li>
-          <li>✔ {exam.passing_score || 0}% required to pass</li>
+          <li>✔ This is a computer based test consisting of multiple-choice questions.</li>
+          <li>✔  The total duration of the examination is <b>{exam.duration} minutes</b>.
+      The timer will start once you click on <b>Start Exam</b></li>
+         
+          <li>✔ Each question carries equal marks. There is no negative marking unless
+      specified.</li>
+          <li>✔ You can navigate between questions using the question palette displayed
+      on the right side of the screen.</li>
+          
         </ul>
       </div>
 

@@ -9,7 +9,7 @@ import {
 } from "../models/examModel.js";
 import { getQuestionsByExam } from "../models/questionModel.js";
 import { jsPDF } from "jspdf";
-
+import fetch from "node-fetch"; // npm i node-fetch
 import { verifyToken } from "../middleware/authMiddleware.js";
 import { requireRole } from "../middleware/roleMiddleware.js";
 
@@ -195,116 +195,307 @@ router.get("/:examId", async (req, res) => {
 //   }
 // });
 
+
+async function imageToBase64(url) {
+  try {
+    const res = await fetch(url);
+    const buffer = await res.arrayBuffer();
+    const base64 = Buffer.from(buffer).toString("base64");
+    return base64;
+  } catch (err) {
+    console.error("Image conversion failed:", url, err);
+    return null;
+  }
+}
+
+// Option formatter
+function formatOption(number, type) {
+  const num = parseInt(number);
+  if (type === "roman") {
+    const romans = ["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+    return romans[num - 1] || num;
+  }
+  if (type === "alphabet") return String.fromCharCode(64 + num); // 1 → A
+  return num;
+}
+
+// router.get("/:examId/download-pdf", requireRole("admin"), async (req, res) => {
+//   try {
+//     const { examId } = req.params;
+
+//     // ✅ Get exam (for option_type)
+//     const exam = await getExamById(examId);
+//     const optionType = exam?.option_type || "number";
+
+//     // ✅ Get questions + options
+//     const results = await getQuestionsByExam(examId);
+
+//     // ✅ Format option label
+//     function formatOption(number, type) {
+//       const num = parseInt(number);
+
+//       if (type === "roman") {
+//         const romans = [
+//           "I","II","III","IV","V",
+//           "VI","VII","VIII","IX","X"
+//         ];
+//         return romans[num - 1] || num;
+//       }
+
+//       if (type === "alphabet") {
+//         return String.fromCharCode(64 + num); // 1 → A
+//       }
+
+//       return num;
+//     }
+
+//     // ✅ Group questions properly
+//     const questionsMap = {};
+
+//     results.forEach((row) => {
+//       if (!questionsMap[row.question_id]) {
+//         questionsMap[row.question_id] = {
+//           question_text: row.question_text,
+//           options: [],
+//         };
+//       }
+
+//       const formattedOption = formatOption(
+//         row.option_number,
+//         optionType
+//       );
+
+//       questionsMap[row.question_id].options.push(
+//         `${formattedOption}. ${row.option_text}`
+//       );
+//     });
+
+//     const questionsArray = Object.values(questionsMap);
+
+//     // ================= PDF GENERATION =================
+    
+//     const doc = new jsPDF();
+
+//     let y = 20;
+//     const pageHeight = 280;
+
+//     // ✅ Title
+//     doc.setFont("helvetica", "bold");
+//     doc.setFontSize(16);
+//     doc.text("Exam Questions", 105, 12, { align: "center" });
+
+//     y = 25;
+//     doc.setFont("helvetica", "normal");
+//     doc.setFontSize(12);
+
+//     // ✅ Loop questions
+//     questionsArray.forEach((q, index) => {
+
+//       // Page break check
+//       if (y > pageHeight) {
+//         doc.addPage();
+//         y = 20;
+//       }
+
+//       // Print Question (ONLY ONCE)
+//       const questionText = `${index + 1}. ${q.question_text}`;
+//       const questionLines = doc.splitTextToSize(questionText, 180);
+
+//       doc.text(questionLines, 10, y);
+//       y += questionLines.length * 7 + 4;
+
+//       // Print Options
+//       q.options.forEach((opt) => {
+
+//         if (y > pageHeight) {
+//           doc.addPage();
+//           y = 20;
+//         }
+
+//         const optionLines = doc.splitTextToSize(opt, 170);
+//         doc.text(optionLines, 20, y);
+//         y += optionLines.length * 7;
+//       });
+
+//       y += 8; // Space between questions
+//     });
+
+//     // ================= SEND PDF =================
+//     const pdfData = doc.output("arraybuffer");
+
+//     res.setHeader(
+//       "Content-Disposition",
+//       `attachment; filename=exam_${examId}.pdf`
+//     );
+//     res.setHeader("Content-Type", "application/pdf");
+
+//     res.send(Buffer.from(pdfData));
+
+//   } catch (err) {
+//     console.error("PDF generation error:", err);
+//     res.status(500).json({ message: "PDF generation failed" });
+//   }
+// });
+
 router.get("/:examId/download-pdf", requireRole("admin"), async (req, res) => {
   try {
     const { examId } = req.params;
 
-    // ✅ Get exam (for option_type)
+    // Fetch exam
     const exam = await getExamById(examId);
     const optionType = exam?.option_type || "number";
 
-    // ✅ Get questions + options
+    // Fetch questions + options
     const results = await getQuestionsByExam(examId);
 
-    // ✅ Format option label
-    function formatOption(number, type) {
-      const num = parseInt(number);
-
-      if (type === "roman") {
-        const romans = [
-          "I","II","III","IV","V",
-          "VI","VII","VIII","IX","X"
-        ];
-        return romans[num - 1] || num;
-      }
-
-      if (type === "alphabet") {
-        return String.fromCharCode(64 + num); // 1 → A
-      }
-
-      return num;
-    }
-
-    // ✅ Group questions properly
+    // Group questions
     const questionsMap = {};
-
     results.forEach((row) => {
       if (!questionsMap[row.question_id]) {
         questionsMap[row.question_id] = {
           question_text: row.question_text,
+          question_image: row.question_image || null,
           options: [],
         };
       }
-
-      const formattedOption = formatOption(
-        row.option_number,
-        optionType
-      );
-
-      questionsMap[row.question_id].options.push(
-        `${formattedOption}. ${row.option_text}`
-      );
+      questionsMap[row.question_id].options.push({
+        text: `${formatOption(row.option_number, optionType)}. ${row.option_text}`,
+        image: row.option_image || null,
+      });
     });
-
     const questionsArray = Object.values(questionsMap);
 
-    // ================= PDF GENERATION =================
-    
+    // // ================= PDF generation =================
+    // const doc = new jsPDF();
+    // let y = 20;
+    // const pageHeight = 280;
+
+    // // Title
+    // doc.setFont("helvetica", "bold");
+    // doc.setFontSize(16);
+    // doc.text(exam.title || "Exam Questions", 105, 12, { align: "center" });
+
+    // y += 15;
+    // doc.setFont("helvetica", "normal");
+    // doc.setFontSize(12);
+
+    // for (let i = 0; i < questionsArray.length; i++) {
+    //   const q = questionsArray[i];
+
+    //   // Page break check
+    //   if (y > pageHeight) {
+    //     doc.addPage();
+    //     y = 20;
+    //   }
+
+    //   // Question text
+    //   const questionLines = doc.splitTextToSize(`${i + 1}. ${q.question_text}`, 180);
+    //   doc.text(questionLines, 10, y);
+    //   y += questionLines.length * 7 + 2;
+
+    //   // Question image
+    //   if (q.question_image) {
+    //     const base64Img = await imageToBase64(`http://localhost:5000/uploads/questions/${q.question_image}`);
+    //     if (base64Img) {
+    //       doc.addImage(base64Img, "JPEG", 10, y, 60, 40); // adjust width/height
+    //       y += 45;
+    //     }
+    //   }
+
+    //   // Options
+    //   for (const opt of q.options) {
+    //     // Page break check
+    //     if (y > pageHeight) {
+    //       doc.addPage();
+    //       y = 20;
+    //     }
+
+    //     const optionLines = doc.splitTextToSize(opt.text, 170);
+    //     doc.text(optionLines, 20, y);
+    //     y += optionLines.length * 7;
+
+    //     if (opt.image) {
+    //       const base64OptImg = await imageToBase64(`http://localhost:5000/uploads/options/${opt.image}`);
+    //       if (base64OptImg) {
+    //         doc.addImage(base64OptImg, "JPEG", 20, y, 50, 30); // adjust width/height
+    //         y += 35;
+    //       }
+    //     }
+    //   }
+
+    //   y += 8; // space between questions
+    // }
+
     const doc = new jsPDF();
+let y = 20;
+const pageHeight = 280;
 
-    let y = 20;
-    const pageHeight = 280;
+// Title
+doc.setFont("helvetica", "bold");
+doc.setFontSize(16);
+doc.text(exam.title || "Exam Questions", 105, 12, { align: "center" });
 
-    // ✅ Title
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(16);
-    doc.text("Exam Questions", 105, 12, { align: "center" });
+y += 15;
+doc.setFont("helvetica", "normal");
+doc.setFontSize(12);
 
-    y = 25;
-    doc.setFont("helvetica", "normal");
-    doc.setFontSize(12);
+for (let i = 0; i < questionsArray.length; i++) {
+  const q = questionsArray[i];
 
-    // ✅ Loop questions
-    questionsArray.forEach((q, index) => {
+  // Question text
+  const questionLines = doc.splitTextToSize(`${i + 1}. ${q.question_text}`, 180);
+  if (y + questionLines.length * 7 > pageHeight) {
+    doc.addPage();
+    y = 20;
+  }
+  doc.text(questionLines, 10, y);
+  y += questionLines.length * 7 + 2;
 
-      // Page break check
-      if (y > pageHeight) {
+  // Question image
+  if (q.question_image) {
+    const imgHeight = 40;
+    const base64Img = await imageToBase64(`http://localhost:5000/uploads/questions/${q.question_image}`);
+    if (base64Img) {
+      if (y + imgHeight > pageHeight) {
         doc.addPage();
         y = 20;
       }
+      doc.addImage(base64Img, "JPEG", 10, y, 60, imgHeight);
+      y += imgHeight + 5; // 5px padding after image
+    }
+  }
 
-      // Print Question (ONLY ONCE)
-      const questionText = `${index + 1}. ${q.question_text}`;
-      const questionLines = doc.splitTextToSize(questionText, 180);
+  // Options
+  for (const opt of q.options) {
+    const optionLines = doc.splitTextToSize(opt.text, 170);
+    if (y + optionLines.length * 7 > pageHeight) {
+      doc.addPage();
+      y = 20;
+    }
+    doc.text(optionLines, 20, y);
+    y += optionLines.length * 7 + 2;
 
-      doc.text(questionLines, 10, y);
-      y += questionLines.length * 7 + 4;
-
-      // Print Options
-      q.options.forEach((opt) => {
-
-        if (y > pageHeight) {
+    if (opt.image) {
+      const optImgHeight = 30;
+      const base64OptImg = await imageToBase64(`http://localhost:5000/uploads/options/${opt.image}`);
+      if (base64OptImg) {
+        if (y + optImgHeight > pageHeight) {
           doc.addPage();
           y = 20;
         }
+        doc.addImage(base64OptImg, "JPEG", 20, y, 50, optImgHeight);
+        y += optImgHeight + 5; // 5px padding
+      }
+    }
+  }
 
-        const optionLines = doc.splitTextToSize(opt, 170);
-        doc.text(optionLines, 20, y);
-        y += optionLines.length * 7;
-      });
+  y += 8; // space between questions
+}
 
-      y += 8; // Space between questions
-    });
-
-    // ================= SEND PDF =================
+    // ================= Send PDF =================
     const pdfData = doc.output("arraybuffer");
-
-    res.setHeader(
-      "Content-Disposition",
-      `attachment; filename=exam_${examId}.pdf`
-    );
+    res.setHeader("Content-Disposition", `attachment; filename=exam_${examId}.pdf`);
     res.setHeader("Content-Type", "application/pdf");
-
     res.send(Buffer.from(pdfData));
 
   } catch (err) {
@@ -312,4 +503,6 @@ router.get("/:examId/download-pdf", requireRole("admin"), async (req, res) => {
     res.status(500).json({ message: "PDF generation failed" });
   }
 });
+
+
 export default router;

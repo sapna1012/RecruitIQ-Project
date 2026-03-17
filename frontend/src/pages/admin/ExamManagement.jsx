@@ -4,6 +4,9 @@ import Swal from "sweetalert2";
 import api from "../../api/axios"; // centralized axios
 import "./ExamManagement.css";
 
+import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
+import { prism } from "react-syntax-highlighter/dist/esm/styles/prism";
+
 import {
   FaSearch,
   FaFileAlt,
@@ -90,7 +93,8 @@ export default function ExamManagement() {
         ...q,
         options: q.options.map((opt, i) => ({
           option_number: i + 1,
-          option_text: opt.option_text || opt,
+          option_text: opt.option_text || "",
+          option_image: opt.option_image || null,
         })),
       }));
 
@@ -164,31 +168,7 @@ export default function ExamManagement() {
 
     try {
       const res = await api.get(`/questions/${exam.exam_id}`);
-      const questions = res.data.map((q) => ({
-        ...q,
-        options: q.options.map((opt, i) => ({
-          option_number: i + 1,
-          option_text: opt.option_text || opt,
-        })),
-      }));
-
-      // const questionsHtml = questions
-      //   .map(
-      //     (q, index) => `
-      // <div class="question">
-      //   <p><b>${index + 1}. ${q.question_text}</b></p>
-      //   ${q.options
-      //     .map(
-      //       (opt) =>
-      //         `<p class="option">${formatOptionLabel(
-      //           opt.option_number,
-      //           exam.option_type,
-      //         )}. ${opt.option_text}</p>`,
-      //     )
-      //     .join("")}
-      // </div>`,
-      //   )
-      //   .join("");
+      const questions = res.data;
 
       function escapeHtml(text) {
         return text
@@ -206,25 +186,35 @@ export default function ExamManagement() {
             );
 
           const questionContent = isProgramming
-            ? `<pre class="program">${index + 1}. ${escapeHtml(
-                q.question_text,
-              )}</pre>`
+            ? `<pre class="program">${index + 1}. ${escapeHtml(q.question_text)}</pre>`
             : `<p><b>${index + 1}. ${q.question_text}</b></p>`;
 
+          // Include question image if exists
+          const questionImage = q.question_image
+            ? `<img src="http://localhost:5000/uploads/questions/${q.question_image}" style="max-width:200px; display:block; margin-top:5px;" />`
+            : "";
+
+          // Options HTML with images
+          const optionsHtml = q.options
+            .map(
+              (opt) =>
+                `<p class="option">${formatOptionLabel(
+                  opt.option_number,
+                  exam.option_type,
+                )}. ${opt.option_text || ""}</p>` +
+                (opt.option_image
+                  ? `<img src="http://localhost:5000/uploads/options/${opt.option_image}" style="max-width:150px; display:block; margin:5px 0;" />`
+                  : ""),
+            )
+            .join("");
+
           return `
-      <div class="question">
-        ${questionContent}
-        ${q.options
-          .map(
-            (opt) =>
-              `<p class="option">${formatOptionLabel(
-                opt.option_number,
-                exam.option_type,
-              )}. ${opt.option_text}</p>`,
-          )
-          .join("")}
-      </div>
-    `;
+          <div class="question">
+            ${questionContent}
+            ${questionImage}
+            ${optionsHtml}
+          </div>
+        `;
         })
         .join("");
 
@@ -234,42 +224,14 @@ export default function ExamManagement() {
         <head>
           <title>${exam.title}</title>
           <style>
-          
-  <style>
-  body {
-    font-family: Arial;
-    padding: 40px;
-  }
-
-  h1 {
-    text-align: center;
-  }
-
-  .question {
-    margin-bottom: 16px;
-    font-weight: bold;   /* ✅ Make all questions bold */
-  }
-
-  .option {
-    margin-left: 20px;
-    font-weight: normal; /* ✅ Keep options normal */
-  }
-
-  .program {
-    font-family: Arial;      
-    white-space: pre-wrap;   
-    margin: 0;
-    padding: 0;
-    font-weight: bold;       /* ✅ Programming questions bold */
-  }
-
-  @media print {
-    .program {
-      page-break-inside: avoid;
-    }
-  }
-</style>
-         
+            body { font-family: Arial; padding: 40px; }
+            h1 { text-align: center; }
+            .question { margin-bottom: 16px; font-weight: bold; }
+            .option { margin-left: 20px; font-weight: normal; }
+            .program { font-family: monospace; white-space: pre-wrap; margin: 0; padding: 0; font-weight: bold; }
+            img { margin-top: 5px; }
+            @media print { .program { page-break-inside: avoid; } }
+          </style>
         </head>
         <body>
           <h1>${exam.title}</h1>
@@ -278,10 +240,10 @@ export default function ExamManagement() {
           <p><b>Total Marks:</b> ${exam.total_marks}</p>
           <hr />
           ${questionsHtml}
-          <script>window.onload = function () { window.print(); }</script>
+          <script>window.onload = function(){ window.print(); }</script>
         </body>
       </html>
-      `);
+    `);
       printWindow.document.close();
     } catch (err) {
       console.error("Print failed:", err);
@@ -299,7 +261,7 @@ export default function ExamManagement() {
       <div className="dashboard">
         <div className="header">
           <h1>Exam Management</h1>
-          <div className="us">John Doe</div>
+          {/* <div className="us">John Doe</div> */}
         </div>
 
         <div className="stats">
@@ -314,7 +276,7 @@ export default function ExamManagement() {
 
         <div className="card">
           <div className="card-header">
-            <h2>Exam Management</h2>
+            <h2>Quick overview of all exams with details and actions</h2>
             <button
               className="primary-btn"
               onClick={() => navigate("/create-exam")}
@@ -402,9 +364,21 @@ export default function ExamManagement() {
                   questions.map((q, index) => (
                     <div key={q.question_id} className="question-card">
                       <div className="question-row">
-                        <span>
-                          {index + 1}. {q.question_text}
-                        </span>
+                        {/\n|{|}|console\.log|int |def |class /.test(
+                          q.question_text,
+                        ) ? (
+                          <SyntaxHighlighter
+                            language="javascript"
+                            style={prism}
+                            showLineNumbers
+                          >
+                            {q.question_text}
+                          </SyntaxHighlighter>
+                        ) : (
+                          <span>
+                            {index + 1}. {q.question_text}
+                          </span>
+                        )}
 
                         <div className="question-actions">
                           <FaEdit
@@ -427,26 +401,68 @@ export default function ExamManagement() {
                         </div>
                       </div>
 
+                      {q.question_image && (
+                        <img
+                          src={`http://localhost:5000/uploads/questions/${q.question_image}`}
+                          alt="question"
+                          className="question-image"
+                        />
+                      )}
+
                       {openIndex === index && (
                         <div className="options-box">
-                          {[...q.options]
-                            .sort((a, b) => a.option_number - b.option_number)
-                            .map((opt) => (
-                              <div
-                                key={opt.option_number}
-                                className={
-                                  opt.option_number === q.correct_option
-                                    ? "correct-option"
-                                    : ""
-                                }
-                              >
+                          {/* {q.options.map((opt) => (
+                            <div
+                              key={opt.option_number}
+                              className={
+                                opt.option_number === q.correct_option
+                                  ? "correct-option"
+                                  : ""
+                              }
+                            >
+                              {String.fromCharCode(64 + opt.option_number)}.{" "}
+                              {opt.option_text}
+                              {opt.option_image && (
+                                <img
+                                  src={`http://localhost:5000/uploads/options/${opt.option_image}`}
+                                  alt="option"
+                                  className="option-image"
+                                />
+                              )}
+                            </div>
+                          ))} */}
+                          {q.options.map((opt) => (
+                            <div
+                              key={opt.option_number}
+                              className={
+                                opt.option_number === q.correct_option
+                                  ? "correct-option"
+                                  : ""
+                              }
+                            >
+                              <div>
                                 {formatOptionLabel(
                                   opt.option_number,
                                   selectedExam.option_type,
                                 )}
-                                . {opt.option_text}
+                                {opt.option_text && (
+                                  <span> {opt.option_text}</span>
+                                )}
                               </div>
-                            ))}
+
+                              {opt.option_image && (
+                                <img
+                                  src={`http://localhost:5000/uploads/options/${opt.option_image}`}
+                                  alt="option"
+                                  style={{
+                                    maxWidth: "120px",
+                                    marginTop: "5px",
+                                    display: "block",
+                                  }}
+                                />
+                              )}
+                            </div>
+                          ))}
                         </div>
                       )}
                     </div>

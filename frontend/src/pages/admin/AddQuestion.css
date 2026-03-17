@@ -17,7 +17,7 @@
 .question-card {
   background: #ffffff;
   border-radius: 20px;
-  padding: 35px 30px;
+  padding:  30px;
   width: 100%;
   max-width: 550px;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
@@ -154,7 +154,7 @@ textarea:empty,
 
 .preview-question {
   background: #f9fafc;
-  padding: 12px;
+ 
   border-radius: 10px;
   margin-bottom: 12px;
 }
@@ -230,8 +230,9 @@ textarea:empty,
 }
 
 .preview-card {
-  max-height: 90vh; /* scrollable if too long */
+  max-height: 100vh; /* scrollable if too long */
   overflow-y: auto;
+  
 }
 
 .preview-question {
@@ -291,6 +292,7 @@ textarea:empty,
   height: 300px;
   color: #9ca3af;
   opacity: 0.9;
+  
 }
 
 .preview-empty-icon {

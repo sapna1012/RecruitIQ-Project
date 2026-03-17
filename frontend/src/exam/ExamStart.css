@@ -63,49 +63,83 @@
 }
 
 .question-box {
-  font-size: 17px;
-  margin-bottom: 18px;
+  font-size: 18px;
+  margin-bottom: 22px;
+  background: #f8fbff;
+  border-left: 5px solid #0fa3b1;
+  padding: 16px;
+  border-radius: 6px;
+}
+.option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  margin-bottom: 12px;
+  background: #f4f6f9;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: 0.2s;
 }
 
-.option {
-  display: block;
-  padding: 10px;
-  margin-bottom: 10px;
-  background: #f1f3f6;
-  border-radius: 5px;
-  cursor: pointer;
+.option:hover {
+  border: 1px solid #0fa3b1;
+  background: #eef7ff;
 }
 
 /* ===== BOTTOM BUTTON BAR ===== */
+/* ===== REAL CBT BUTTON BAR ===== */
+
 .bottom-bar {
-  margin-top: 30px;
+  margin-top: 40px;
   display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 14px;
 }
 
 .bottom-bar button {
+  flex: 1/2;                    /* equal width buttons */
   border: none;
-  padding: 10px 16px;
-  border-radius: 5px;
+  padding: 12px 10px;
+  border-radius: 6px;
   cursor: pointer;
   font-weight: 600;
+  font-size: 14px;
+  transition: 0.2s;
 }
 
-.review-btn {
-  background: orange;
-  color: #000;
+.bottom-bar button:hover {
+  transform: translateY(-1px);
 }
 
+/* CLEAR */
 .clear-btn {
   background: #e0e0e0;
+  color: #333;
 }
 
+.clear-btn:hover {
+  background: #d5d5d5;
+}
+
+/* SAVE NEXT */
 .save-btn {
-  background: green;
+  background: #27ae60;
   color: white;
 }
 
+.save-btn:hover {
+  background: #1e8449;
+}
+
+.review-btn {
+  background: #9b59b6;   /* SAME as palette mark */
+  color: #fff;
+}
+
+.review-btn:hover {
+  background: #8e44ad;
+}
 /* ===== RIGHT : SIDEBAR ===== */
 .exam-right {
   border-left: 1px solid #ddd;
@@ -213,6 +247,10 @@
   outline: 2px solid #000;
 }
 
+.palette-item:hover {
+  transform: scale(1.05);
+}
+
 /* ===== SUBMIT ===== */
 .submit-test {
   margin-top: auto;
@@ -224,6 +262,49 @@
   font-weight: bold;
   border-radius: 6px;
   cursor: pointer;
+}
+
+/* legend color match with palette */
+
+.legend-box.answered {
+  background: #2ecc71;
+}
+
+.legend-box.not-answered {
+  background: #e74c3c;
+  border-radius: 50%;
+}
+
+.legend-box.not-visited {
+  background: #e0e0e0;
+}
+
+.legend-triangle.marked {
+  border-bottom: 16px solid #9b59b6;
+}
+
+
+.screen-blocker {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background:black;
+  z-index: 99999;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  color:white;
+  font-size:30px;
+  font-weight:bold;
+}
+
+/* Blur exam UI when blocked */
+.exam-wrapper.blur {
+  filter: blur(12px);
+  pointer-events:none;
+  user-select:none;
 }
 
 /* ===== RESPONSIVE ===== */
