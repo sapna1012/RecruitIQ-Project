@@ -5,7 +5,7 @@ import {
   createDomain,
   mapExamToDomain,
   getExams,
-   getExamById,  
+  getExamById,
 } from "../models/examModel.js";
 import { getQuestionsByExam } from "../models/questionModel.js";
 import { jsPDF } from "jspdf";
@@ -34,7 +34,7 @@ router.post("/", requireRole("admin"), async (req, res) => {
 
       // ✅ NEW FIELDS
       option_type,
-      result_mode,  
+      result_mode,
       result_display_time,
     } = req.body;
 
@@ -72,7 +72,6 @@ router.post("/", requireRole("admin"), async (req, res) => {
   }
 });
 
-
 // ✅ get all exams (admin and student)
 router.get("/", async (req, res) => {
   try {
@@ -83,7 +82,6 @@ router.get("/", async (req, res) => {
     res.status(500).json({ message: "Failed to fetch exams" });
   }
 });
-
 
 // ✅ get single exam by id
 router.get("/:examId", async (req, res) => {
@@ -117,10 +115,9 @@ router.get("/:examId", async (req, res) => {
   try {
     const { examId } = req.params;
 
-    const [rows] = await db.query(
-      "SELECT * FROM exams WHERE exam_id = ?",
-      [examId]
-    );
+    const [rows] = await db.query("SELECT * FROM exams WHERE exam_id = ?", [
+      examId,
+    ]);
 
     if (rows.length === 0) {
       return res.status(404).json({ message: "Exam not found" });
@@ -132,70 +129,31 @@ router.get("/:examId", async (req, res) => {
     res.status(500).json({ message: "Failed to fetch exam" });
   }
 });
-// download pdf (admin only)
-// router.get("/:examId/download-pdf", requireRole("admin"), async (req, res) => {
-//   try {
-//     const { examId } = req.params;
-//     const results = await getQuestionsByExam(examId);
+//Attempted test
+router.get(
+  "/attempt/:attempt_id",
+  verifyToken,           // ✅ first verify JWT token
+  requireRole("student"),// ✅ then check role
+  async (req, res) => {
+    const { attempt_id } = req.params;
+    const student_id = req.user.id; // populated by verifyToken
 
-//     const questionsMap = {};
-//     results.forEach((row) => {
-//       if (!questionsMap[row.question_id]) {
-//         questionsMap[row.question_id] = {
-//           question_text: row.question_text,
-//           options: [],
-//         };
-//       }
-//       questionsMap[row.question_id].options.push(
-//         `${row.option_number}. ${row.option_text}`,
-//       );
-//     });
+    try {
+      const [rows] = await db.query(
+        "SELECT * FROM student_exam_attempts WHERE attempt_id = ? AND student_id = ?",
+        [attempt_id, student_id]
+      );
 
-//     questionsArray.forEach((q, index) => {
-//   if (y > 260) {
-//     doc.addPage();
-//     y = 20;
-//   }
+      if (rows.length === 0)
+        return res.status(404).json({ message: "Attempt not found or access denied" });
 
-//   const questionLines = doc.splitTextToSize(
-//     `${index + 1}. ${q.question_text}`,
-//     180
-//   );
-//   doc.text(questionLines, 10, y);
-//   y += questionLines.length * 7;
-
-//   q.options.forEach((opt) => {
-//     const optionLines = doc.splitTextToSize(opt, 170);
-    
-//     if (y > 260) {
-//       doc.addPage();
-//       y = 20;
-//     }
-
-//     doc.text(optionLines, 15, y);
-//     y += optionLines.length * 7;
-//   });
-
-//   y += 5;
-// });
-
-    
-
-//     const pdfData = doc.output();
-
-//     res.setHeader(
-//       "Content-Disposition",
-//       `attachment; filename=exam_${examId}.pdf`,
-//     );
-//     res.setHeader("Content-Type", "application/pdf");
-//     res.send(Buffer.from(pdfData, "binary"));
-//   } catch (err) {
-//     console.error("PDF generation error:", err);
-//     res.status(500).json({ message: "PDF generation failed" });
-//   }
-// });
-
-
+      res.json(rows[0]);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Server Error" });
+    }
+  }
+);
 async function imageToBase64(url) {
   try {
     const res = await fetch(url);
@@ -212,130 +170,23 @@ async function imageToBase64(url) {
 function formatOption(number, type) {
   const num = parseInt(number);
   if (type === "roman") {
-    const romans = ["I","II","III","IV","V","VI","VII","VIII","IX","X"];
+    const romans = [
+      "I",
+      "II",
+      "III",
+      "IV",
+      "V",
+      "VI",
+      "VII",
+      "VIII",
+      "IX",
+      "X",
+    ];
     return romans[num - 1] || num;
   }
   if (type === "alphabet") return String.fromCharCode(64 + num); // 1 → A
   return num;
 }
-
-// router.get("/:examId/download-pdf", requireRole("admin"), async (req, res) => {
-//   try {
-//     const { examId } = req.params;
-
-//     // ✅ Get exam (for option_type)
-//     const exam = await getExamById(examId);
-//     const optionType = exam?.option_type || "number";
-
-//     // ✅ Get questions + options
-//     const results = await getQuestionsByExam(examId);
-
-//     // ✅ Format option label
-//     function formatOption(number, type) {
-//       const num = parseInt(number);
-
-//       if (type === "roman") {
-//         const romans = [
-//           "I","II","III","IV","V",
-//           "VI","VII","VIII","IX","X"
-//         ];
-//         return romans[num - 1] || num;
-//       }
-
-//       if (type === "alphabet") {
-//         return String.fromCharCode(64 + num); // 1 → A
-//       }
-
-//       return num;
-//     }
-
-//     // ✅ Group questions properly
-//     const questionsMap = {};
-
-//     results.forEach((row) => {
-//       if (!questionsMap[row.question_id]) {
-//         questionsMap[row.question_id] = {
-//           question_text: row.question_text,
-//           options: [],
-//         };
-//       }
-
-//       const formattedOption = formatOption(
-//         row.option_number,
-//         optionType
-//       );
-
-//       questionsMap[row.question_id].options.push(
-//         `${formattedOption}. ${row.option_text}`
-//       );
-//     });
-
-//     const questionsArray = Object.values(questionsMap);
-
-//     // ================= PDF GENERATION =================
-    
-//     const doc = new jsPDF();
-
-//     let y = 20;
-//     const pageHeight = 280;
-
-//     // ✅ Title
-//     doc.setFont("helvetica", "bold");
-//     doc.setFontSize(16);
-//     doc.text("Exam Questions", 105, 12, { align: "center" });
-
-//     y = 25;
-//     doc.setFont("helvetica", "normal");
-//     doc.setFontSize(12);
-
-//     // ✅ Loop questions
-//     questionsArray.forEach((q, index) => {
-
-//       // Page break check
-//       if (y > pageHeight) {
-//         doc.addPage();
-//         y = 20;
-//       }
-
-//       // Print Question (ONLY ONCE)
-//       const questionText = `${index + 1}. ${q.question_text}`;
-//       const questionLines = doc.splitTextToSize(questionText, 180);
-
-//       doc.text(questionLines, 10, y);
-//       y += questionLines.length * 7 + 4;
-
-//       // Print Options
-//       q.options.forEach((opt) => {
-
-//         if (y > pageHeight) {
-//           doc.addPage();
-//           y = 20;
-//         }
-
-//         const optionLines = doc.splitTextToSize(opt, 170);
-//         doc.text(optionLines, 20, y);
-//         y += optionLines.length * 7;
-//       });
-
-//       y += 8; // Space between questions
-//     });
-
-//     // ================= SEND PDF =================
-//     const pdfData = doc.output("arraybuffer");
-
-//     res.setHeader(
-//       "Content-Disposition",
-//       `attachment; filename=exam_${examId}.pdf`
-//     );
-//     res.setHeader("Content-Type", "application/pdf");
-
-//     res.send(Buffer.from(pdfData));
-
-//   } catch (err) {
-//     console.error("PDF generation error:", err);
-//     res.status(500).json({ message: "PDF generation failed" });
-//   }
-// });
 
 router.get("/:examId/download-pdf", requireRole("admin"), async (req, res) => {
   try {
@@ -365,144 +216,181 @@ router.get("/:examId/download-pdf", requireRole("admin"), async (req, res) => {
     });
     const questionsArray = Object.values(questionsMap);
 
-    // // ================= PDF generation =================
-    // const doc = new jsPDF();
-    // let y = 20;
-    // const pageHeight = 280;
-
-    // // Title
-    // doc.setFont("helvetica", "bold");
-    // doc.setFontSize(16);
-    // doc.text(exam.title || "Exam Questions", 105, 12, { align: "center" });
-
-    // y += 15;
-    // doc.setFont("helvetica", "normal");
-    // doc.setFontSize(12);
-
-    // for (let i = 0; i < questionsArray.length; i++) {
-    //   const q = questionsArray[i];
-
-    //   // Page break check
-    //   if (y > pageHeight) {
-    //     doc.addPage();
-    //     y = 20;
-    //   }
-
-    //   // Question text
-    //   const questionLines = doc.splitTextToSize(`${i + 1}. ${q.question_text}`, 180);
-    //   doc.text(questionLines, 10, y);
-    //   y += questionLines.length * 7 + 2;
-
-    //   // Question image
-    //   if (q.question_image) {
-    //     const base64Img = await imageToBase64(`http://localhost:5000/uploads/questions/${q.question_image}`);
-    //     if (base64Img) {
-    //       doc.addImage(base64Img, "JPEG", 10, y, 60, 40); // adjust width/height
-    //       y += 45;
-    //     }
-    //   }
-
-    //   // Options
-    //   for (const opt of q.options) {
-    //     // Page break check
-    //     if (y > pageHeight) {
-    //       doc.addPage();
-    //       y = 20;
-    //     }
-
-    //     const optionLines = doc.splitTextToSize(opt.text, 170);
-    //     doc.text(optionLines, 20, y);
-    //     y += optionLines.length * 7;
-
-    //     if (opt.image) {
-    //       const base64OptImg = await imageToBase64(`http://localhost:5000/uploads/options/${opt.image}`);
-    //       if (base64OptImg) {
-    //         doc.addImage(base64OptImg, "JPEG", 20, y, 50, 30); // adjust width/height
-    //         y += 35;
-    //       }
-    //     }
-    //   }
-
-    //   y += 8; // space between questions
-    // }
-
     const doc = new jsPDF();
-let y = 20;
-const pageHeight = 280;
+    let y = 20;
+    const pageHeight = 280;
 
-// Title
-doc.setFont("helvetica", "bold");
-doc.setFontSize(16);
-doc.text(exam.title || "Exam Questions", 105, 12, { align: "center" });
+    // Title
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(16);
+    doc.text(exam.title || "Exam Questions", 105, 12, { align: "center" });
 
-y += 15;
-doc.setFont("helvetica", "normal");
-doc.setFontSize(12);
+    y += 15;
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(12);
 
-for (let i = 0; i < questionsArray.length; i++) {
-  const q = questionsArray[i];
+    for (let i = 0; i < questionsArray.length; i++) {
+      const q = questionsArray[i];
 
-  // Question text
-  const questionLines = doc.splitTextToSize(`${i + 1}. ${q.question_text}`, 180);
-  if (y + questionLines.length * 7 > pageHeight) {
-    doc.addPage();
-    y = 20;
-  }
-  doc.text(questionLines, 10, y);
-  y += questionLines.length * 7 + 2;
-
-  // Question image
-  if (q.question_image) {
-    const imgHeight = 40;
-    const base64Img = await imageToBase64(`http://localhost:5000/uploads/questions/${q.question_image}`);
-    if (base64Img) {
-      if (y + imgHeight > pageHeight) {
+      // Question text
+      const questionLines = doc.splitTextToSize(
+        `${i + 1}. ${q.question_text}`,
+        180,
+      );
+      if (y + questionLines.length * 7 > pageHeight) {
         doc.addPage();
         y = 20;
       }
-      doc.addImage(base64Img, "JPEG", 10, y, 60, imgHeight);
-      y += imgHeight + 5; // 5px padding after image
-    }
-  }
+      doc.text(questionLines, 10, y);
+      y += questionLines.length * 7 + 2;
 
-  // Options
-  for (const opt of q.options) {
-    const optionLines = doc.splitTextToSize(opt.text, 170);
-    if (y + optionLines.length * 7 > pageHeight) {
-      doc.addPage();
-      y = 20;
-    }
-    doc.text(optionLines, 20, y);
-    y += optionLines.length * 7 + 2;
+      // Question image
+      if (q.question_image) {
+        const imgHeight = 40;
+        const base64Img = await imageToBase64(
+          `http://localhost:5000/uploads/questions/${q.question_image}`,
+        );
+        if (base64Img) {
+          if (y + imgHeight > pageHeight) {
+            doc.addPage();
+            y = 20;
+          }
+          doc.addImage(base64Img, "JPEG", 10, y, 60, imgHeight);
+          y += imgHeight + 5; // 5px padding after image
+        }
+      }
 
-    if (opt.image) {
-      const optImgHeight = 30;
-      const base64OptImg = await imageToBase64(`http://localhost:5000/uploads/options/${opt.image}`);
-      if (base64OptImg) {
-        if (y + optImgHeight > pageHeight) {
+      // Options
+      for (const opt of q.options) {
+        const optionLines = doc.splitTextToSize(opt.text, 170);
+        if (y + optionLines.length * 7 > pageHeight) {
           doc.addPage();
           y = 20;
         }
-        doc.addImage(base64OptImg, "JPEG", 20, y, 50, optImgHeight);
-        y += optImgHeight + 5; // 5px padding
-      }
-    }
-  }
+        doc.text(optionLines, 20, y);
+        y += optionLines.length * 7 + 2;
 
-  y += 8; // space between questions
-}
+        if (opt.image) {
+          const optImgHeight = 30;
+          const base64OptImg = await imageToBase64(
+            `http://localhost:5000/uploads/options/${opt.image}`,
+          );
+          if (base64OptImg) {
+            if (y + optImgHeight > pageHeight) {
+              doc.addPage();
+              y = 20;
+            }
+            doc.addImage(base64OptImg, "JPEG", 20, y, 50, optImgHeight);
+            y += optImgHeight + 5; // 5px padding
+          }
+        }
+      }
+
+      y += 8; // space between questions
+    }
 
     // ================= Send PDF =================
     const pdfData = doc.output("arraybuffer");
-    res.setHeader("Content-Disposition", `attachment; filename=exam_${examId}.pdf`);
+    res.setHeader(
+      "Content-Disposition",
+      `attachment; filename=exam_${examId}.pdf`,
+    );
     res.setHeader("Content-Type", "application/pdf");
     res.send(Buffer.from(pdfData));
-
   } catch (err) {
     console.error("PDF generation error:", err);
     res.status(500).json({ message: "PDF generation failed" });
   }
 });
 
+router.post("/start-exam", async (req, res) => {
+  try {
+    const { student_id, exam_id } = req.body;
+
+    const [examRows] = await db.query("SELECT * FROM exams WHERE exam_id=?", [
+      exam_id,
+    ]);
+
+    if (examRows.length === 0)
+      return res.status(404).json({ message: "Exam not found" });
+
+    const exam = examRows[0];
+
+    const now = new Date();
+
+    const startTime = exam.start_time ? new Date(exam.start_time) : null;
+    const endTime = exam.end_time ? new Date(exam.end_time) : null;
+
+    if (startTime && now < startTime)
+      return res.status(400).json({ message: "Exam not started yet" });
+
+    if (endTime && now > endTime)
+      return res.status(400).json({ message: "Exam finished" });
+
+    // ⭐ CHECK EXISTING ATTEMPT
+    const [attemptRows] = await db.query(
+      "SELECT * FROM student_exam_attempts WHERE student_id=? AND exam_id=?",
+      [student_id, exam_id],
+    );
+
+    if (attemptRows.length > 0) {
+      return res.json({
+        success: true,
+        attempt_id: attemptRows[0].attempt_id,
+        resume: true,
+      });
+    }
+
+    // ⭐ CREATE NEW ATTEMPT
+    const [insertResult] = await db.query(
+      "INSERT INTO student_exam_attempts(student_id,exam_id,started_at,status) VALUES(?,?,NOW(),'started')",
+      [student_id, exam_id],
+    );
+
+    return res.json({
+      success: true,
+      attempt_id: insertResult.insertId,
+      resume: false,
+    });
+  } catch (err) {
+    console.log(err);
+    res.status(500).json({ message: "Server Error" });
+  }
+});
+
+router.post("/submit-exam", async (req, res) => {
+  const { attempt_id, answers } = req.body;
+
+  const [attemptRows] = await db.query(
+    "SELECT * FROM student_exam_attempts WHERE attempt_id=?",
+    [attempt_id],
+  );
+  const attempt = attemptRows[0];
+
+  const [examRows] = await db.query("SELECT * FROM exams WHERE exam_id=?", [
+    attempt.exam_id,
+  ]);
+  const examData = examRows[0];
+
+  const now = new Date();
+
+  const endTime = examData.end_time ? new Date(examData.end_time) : null;
+  if (endTime && now > endTime) {
+    await db.query(
+      "UPDATE student_exam_attempts SET status='locked' WHERE attempt_id=?",
+      [attempt_id],
+    );
+    return res.status(400).json({ message: "Time Over" });
+  }
+
+  // SAVE ANSWERS HERE
+
+  await db.query(
+    "UPDATE student_exam_attempts SET status='submitted', submitted_at=NOW() WHERE attempt_id=?",
+    [attempt_id],
+  );
+
+  res.json({ message: "Exam Submitted" });
+});
 
 export default router;

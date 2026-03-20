@@ -1,4 +1,4 @@
-import { useParams, useNavigate } from "react-router-dom";
+import { useParams, useNavigate ,useSearchParams } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { prism } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -19,7 +19,7 @@ export default function ExamStart() {
   const [marked, setMarked] = useState({});
   const [visited, setVisited] = useState({});
   const [timeLeft, setTimeLeft] = useState(0);
-
+  const [searchParams] = useSearchParams();
   const [tabSwitchCount, setTabSwitchCount] = useState(0);
   const [fullscreenExitCount, setFullscreenExitCount] = useState(0);
 
@@ -28,82 +28,262 @@ export default function ExamStart() {
 
   //Add a helper for option labels
   const formatOptionLabel = (num, type = "number") => {
-  if (type === "alphabet") return String.fromCharCode(64 + num); // A,B,C,D
-  if (type === "roman") {
-    const romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"];
-    return romans[num - 1] || num;
-  }
-  return num; // default number
-};
+    if (type === "alphabet") return String.fromCharCode(64 + num); // A,B,C,D
+    if (type === "roman") {
+      const romans = [
+        "I",
+        "II",
+        "III",
+        "IV",
+        "V",
+        "VI",
+        "VII",
+        "VIII",
+        "IX",
+        "X",
+      ];
+      return romans[num - 1] || num;
+    }
+    return num; // default number
+  };
 
   /* ===== FETCH DATA ===== */
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const studentRes = await api.get("/api/auth/student/me");
-        setStudent(studentRes.data.student || studentRes.data);
+  const fetchData = async () => {
+    try {
+      // 1️⃣ Get attempt ID from query param
+      const attempt_id = searchParams.get("attempt");
+      console.log("Query param attempt_id:", attempt_id);
 
-        const examRes = await api.get("/exams");
-        const foundExam = examRes.data.find(
-          (e) => e.exam_id === parseInt(examId),
-        );
-
-        if (!foundExam) {
-          alert("Exam not found");
-          navigate("/");
-          return;
-        }
-
-        setExam(foundExam);
-        setTimeLeft((foundExam.duration || 60) * 60);
-
-        const questionsRes = await api.get(`/questions/${examId}`);
-        setQuestions(questionsRes.data || []);
-      } catch (err) {
-        console.error(err);
-        alert("Failed to load exam");
-        navigate("/");
+      if (!attempt_id) {
+        console.warn("No attempt ID in URL");
+        Swal.fire("Invalid Access", "Start exam from dashboard", "error");
+        navigate("/StudentDashboard");
+        return;
       }
-    };
 
-    fetchData();
-  }, [examId, navigate]);
+      const attemptIdNum = Number(attempt_id);
+      if (isNaN(attemptIdNum)) {
+        console.warn("Attempt ID is not a number:", attempt_id);
+        Swal.fire("Invalid Attempt", "Cannot start exam", "error");
+        navigate("/StudentDashboard");
+        return;
+      }
 
-  const [isBlocked, setIsBlocked] = useState(false);
+      // 2️⃣ Fetch logged-in student
+      const studentRes = await api.get("/api/auth/student/me");
+      const currentStudent = studentRes.data.student;
+      console.log("Logged-in student object:", currentStudent);
 
-const forceFullscreen = () => {
-  const el = document.documentElement;
+      setStudent(currentStudent);
 
-  if (el.requestFullscreen) {
-    el.requestFullscreen();
-  } else if (el.webkitRequestFullscreen) {
-    el.webkitRequestFullscreen();
-  } else if (el.msRequestFullscreen) {
-    el.msRequestFullscreen();
-  }
-};
+      // 3️⃣ Fetch exam attempt
+      const examRes = await api.get(`/exams/attempt/${attemptIdNum}`);
+      console.log("Raw exam attempt API response:", examRes.data);
 
-useEffect(() => {
-  forceFullscreen();
-}, []);
+      // Handle backend returning either `exam` or raw attempt object
+      const examData = examRes.data.exam ?? examRes.data;
 
-  /* ===== TIMER ===== */
-  useEffect(() => {
-    if (!timeLeft) return;
+      console.log("Processed examData:", examData);
 
-    timerRef.current = setInterval(() => {
-      setTimeLeft((t) => {
-        if (t <= 1) {
-          clearInterval(timerRef.current);
-          handleSubmit();
-          return 0;
-        }
-        return t - 1;
-      });
-    }, 1000);
+      if (!examData) {
+        console.warn("No examData returned from backend");
+        Swal.fire("Invalid Exam Access", "Attempt not found", "error");
+        navigate("/StudentDashboard");
+        return;
+      }
 
-    return () => clearInterval(timerRef.current);
-  }, [timeLeft]);
+      // 4️⃣ Permission check
+     const attemptStudentId = examData.student_id ?? examData.user_id;
+console.log("Attempt belongs to student ID:", attemptStudentId);
+console.log("Logged-in student ID:", currentStudent.student_id);
+
+if (!attemptStudentId) {
+  Swal.fire("Invalid Exam Access", "Attempt has no student assigned", "error");
+  navigate("/StudentDashboard");
+  return;
+}
+
+if (attemptStudentId !== currentStudent.student_id) {
+  console.warn("Permission check failed");
+  Swal.fire("Permissions check failed", "You cannot access this attempt", "error");
+  navigate("/StudentDashboard");
+  return;
+}
+
+      // 5️⃣ Set exam data and remaining time
+      setExam(examData);
+      const startedAt = new Date(examData.started_at);
+const durationMinutes = examData.duration_minutes ?? 20;
+const now = new Date();
+
+const remainingTime = Math.max(
+  0,
+  durationMinutes * 60 - Math.floor((now - startedAt) / 1000)
+);
+
+setTimeLeft(remainingTime);
+      
+
+      // 6️⃣ Fetch questions
+      // const questionsRes = await api.get(`/exams/${attemptIdNum}/questions`);
+      // console.log("Questions API response:", questionsRes.data);
+      // setQuestions(questionsRes.data);
+
+      // Fetch questions using the exam ID, not attempt ID
+if (!examData.exam_id) {
+  Swal.fire("Invalid Exam Data", "Exam ID missing", "error");
+  navigate("/StudentDashboard");
+  return;
+}
+
+const questionsRes = await api.get(`/questions/${examData.exam_id}`);
+
+console.log("Questions API response:", questionsRes.data);
+setQuestions(questionsRes.data);
+    } catch (err) {
+      console.error("Error fetching exam data:", err);
+      Swal.fire("Invalid Exam Access", err.response?.data?.message || "Error", "error");
+      navigate("/StudentDashboard");
+    }
+  };
+
+  fetchData();
+}, [searchParams, navigate, examId]);
+
+// useEffect(() => {
+//   const fetchExamData = async () => {
+//     try {
+//       // 1️⃣ Get attempt ID from URL query param
+//       const attemptId = searchParams.get("attempt");
+//       if (!attemptId) {
+//         Swal.fire("Invalid Access", "Start exam from dashboard", "error");
+//         navigate("/StudentDashboard");
+//         return;
+//       }
+
+//       const attemptIdNum = Number(attemptId);
+//       if (isNaN(attemptIdNum)) {
+//         Swal.fire("Invalid Attempt", "Cannot start exam", "error");
+//         navigate("/StudentDashboard");
+//         return;
+//       }
+
+//       // 2️⃣ Fetch current student
+//       const studentRes = await api.get("/api/auth/student/me");
+//       const currentStudent = studentRes.data.student;
+//       setStudent(currentStudent);
+
+//       // 3️⃣ Fetch exam attempt
+//       const examRes = await api.get(`/exams/attempt/${attemptIdNum}`);
+//       const attemptData = examRes.data.exam ?? examRes.data;
+//       console.log("Fetched attemptData:", attemptData);
+
+//       if (!attemptData) {
+//         Swal.fire("Invalid Exam Access", "Attempt not found", "error");
+//         navigate("/StudentDashboard");
+//         return;
+//       }
+
+//       // 4️⃣ Permission check
+//       const attemptStudentId = attemptData.student_id ?? attemptData.user_id;
+//       if (attemptStudentId !== currentStudent.student_id) {
+//         Swal.fire(
+//           "Permission Denied",
+//           "You cannot access this attempt",
+//           "error"
+//         );
+//         navigate("/StudentDashboard");
+//         return;
+//       }
+// //       if (Number(attemptStudentId) !== Number(currentStudent.student_id)) {
+// //   Swal.fire("Permissions check failed", "You cannot access this attempt", "error");
+// //   navigate("/StudentDashboard");
+// //   return;
+// // }
+// console.log("now:", new Date());
+// console.log("started_at:", new Date(examData.started_at));
+// console.log("duration:", examData.duration_minutes);
+
+//       setExam(attemptData);
+
+//       // 5️⃣ Calculate remaining time
+//       const durationMinutes =
+//         attemptData.duration_minutes ?? attemptData.durationMinutes ?? 20;
+
+//       const startedAt = new Date(
+//         attemptData.started_at ?? attemptData.start_time ?? Date.now()
+//       );
+
+//       const now = new Date();
+//       const remainingTime = Math.max(
+//         0,
+//         durationMinutes * 60 - Math.floor((now - startedAt) / 1000)
+//       );
+
+//       console.log("Remaining time (seconds):", remainingTime);
+//       setTimeLeft(remainingTime);
+
+//       // 6️⃣ Fetch questions using exam ID
+//       const examId = attemptData.exam_id ?? attemptData.id;
+//       if (!examId) {
+//         Swal.fire("Invalid Exam Data", "Exam ID missing", "error");
+//         navigate("/StudentDashboard");
+//         return;
+//       }
+
+//       const questionsRes = await api.get(`/questions/${examId}`);
+//       console.log("Questions:", questionsRes.data);
+//       setQuestions(questionsRes.data);
+//     } catch (err) {
+//       console.error("Error fetching exam data:", err);
+//       Swal.fire(
+//         "Error",
+//         err.response?.data?.message || "Cannot fetch exam",
+//         "error"
+//       );
+//       navigate("/StudentDashboard");
+//     }
+//   };
+
+//   fetchExamData();
+// }, [searchParams, navigate]);
+
+//   const [isBlocked, setIsBlocked] = useState(false);
+
+//   const forceFullscreen = () => {
+//     const el = document.documentElement;
+
+//     if (el.requestFullscreen) {
+//       el.requestFullscreen();
+//     } else if (el.webkitRequestFullscreen) {
+//       el.webkitRequestFullscreen();
+//     } else if (el.msRequestFullscreen) {
+//       el.msRequestFullscreen();
+//     }
+//   };
+
+//   useEffect(() => {
+//     forceFullscreen();
+//   }, []);
+
+//   /* ===== TIMER ===== */
+// useEffect(() => {
+//   if (timeLeft <= 0) return;
+
+//   timerRef.current = setInterval(() => {
+//     setTimeLeft((t) => {
+//       if (t <= 1) {
+//         clearInterval(timerRef.current);
+//         handleSubmit(true); // auto-submit when timer ends
+//         return 0;
+//       }
+//       return t - 1;
+//     });
+//   }, 1000);
+
+//   return () => clearInterval(timerRef.current);
+// }, [timeLeft]);
 
   /* ===== VISITED ===== */
   useEffect(() => {
@@ -139,178 +319,118 @@ useEffect(() => {
 
   //Make handleSubmit AUTO mode support
   const handleSubmit = async (auto = false) => {
+    if (submittedRef.current) return;
+    submittedRef.current = true;
 
-  if (submittedRef.current) return;
-  submittedRef.current = true;
+    clearInterval(timerRef.current); // ⭐ stop timer
 
-  clearInterval(timerRef.current); // ⭐ stop timer
+    if (!auto) {
+      const result = await Swal.fire({
+        title: "Submit Exam?",
+        text: "Are you sure you want to submit the test?",
+        icon: "warning",
+        showCancelButton: true,
+        confirmButtonText: "Yes Submit",
+        cancelButtonText: "Cancel",
+        confirmButtonColor: "#27ae60",
+      });
 
-  if (!auto) {
-    const result = await Swal.fire({
-      title: "Submit Exam?",
-      text: "Are you sure you want to submit the test?",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonText: "Yes Submit",
-      cancelButtonText: "Cancel",
-      confirmButtonColor: "#27ae60",
-    });
-
-    if (!result.isConfirmed) {
-      submittedRef.current = false;
-      return;
+      if (!result.isConfirmed) {
+        submittedRef.current = false;
+        return;
+      }
     }
-  }
 
-  // ⭐ SHOW LOADER (NO AWAIT)
-  Swal.fire({
-    title: "Submitting...",
-    text: "Please wait",
-    allowOutsideClick: false,
-    allowEscapeKey: false,
-    showConfirmButton: false,
-    didOpen: () => Swal.showLoading(),
-  });
-
-  try {
-
-    const res = await api.post("/api/results/submit", {
-      exam_id: exam?.exam_id,
-      answers: answers,
-    });
-
-    Swal.close();
-
-    await Swal.fire({
-      title: "Submitted!",
-      text: "Your exam submitted successfully",
-      icon: "success",
-      timer: 1500,
+    // ⭐ SHOW LOADER (NO AWAIT)
+    Swal.fire({
+      title: "Submitting...",
+      text: "Please wait",
+      allowOutsideClick: false,
+      allowEscapeKey: false,
       showConfirmButton: false,
+      didOpen: () => Swal.showLoading(),
     });
 
-    navigate("/exam-result", { state: res.data });
+    try {
+      const res = await api.post("/api/results/submit", {
+        exam_id: exam?.exam_id,
+        answers: answers,
+      });
 
-  } catch (err) {
+      Swal.close();
 
-    Swal.close();
+      await Swal.fire({
+        title: "Submitted!",
+        text: "Your exam submitted successfully",
+        icon: "success",
+        timer: 1500,
+        showConfirmButton: false,
+      });
 
-    await Swal.fire({
-      title: "Auto Submitted",
-      text: "Server error. Answers saved locally.",
-      icon: "info",
-    });
+      navigate("/exam-result", { state: res.data });
+    } catch (err) {
+      Swal.close();
 
-    navigate("/exam-result", {
-      state: {
-        totalQuestions: questions.length,
-        attempted: Object.keys(answers).length,
-        autoSubmitted: true,
-      },
-    });
+      await Swal.fire({
+        title: "Auto Submitted",
+        text: "Server error. Answers saved locally.",
+        icon: "info",
+      });
 
-  }
-
-};
-  //TAB SWITCH SECURITY
-  // useEffect(() => {
-  //   const handleVisibilityChange = () => {
-  //     if (document.hidden && !submittedRef.current) {
-  //       setTabSwitchCount((prev) => {
-  //         const newCount = prev + 1;
-
-  //         if (newCount === 1) {
-  //           Swal.fire({
-  //             icon: "warning",
-  //             title: "Warning 1",
-  //             text: "Tab switching is not allowed",
-  //           });
-  //           forceFullscreen();
-  //         }
-
-  //         if (newCount === 2) {
-  //           Swal.fire({
-  //             icon: "warning",
-  //             title: "Warning 2",
-  //             text: "Next tab switch will submit exam",
-  //           });
-  //           forceFullscreen();
-  //         }
-
-  //         if (newCount >= 3) {
-  //           Swal.fire({
-  //             icon: "error",
-  //             title: "Auto Submitted",
-  //             text: "Exam submitted due to tab switching",
-  //           });
-  //           handleSubmit(true);
-  //         }
-  //         return newCount;
-  //       });
-  //     }
-  //   };
-
-  //   document.addEventListener("visibilitychange", handleVisibilityChange);
-
-  //   return () =>
-  //     document.removeEventListener("visibilitychange", handleVisibilityChange);
-  // }, []);
-
-  useEffect(() => {
-
-  const handleVisibilityChange = async () => {
-
-    if (document.hidden && !submittedRef.current) {
-
-      const newCount = tabSwitchCount + 1;
-      setTabSwitchCount(newCount);
-
-      if (newCount === 1) {
-
-        await Swal.fire({
-          icon: "warning",
-          title: "Warning 1",
-          text: "Tab switching is not allowed",
-          confirmButtonText: "OK",
-          allowOutsideClick: false
-        });
-
-        // ⭐ AFTER CLICK OK → FULLSCREEN
-        forceFullscreen();
-      }
-
-      else if (newCount === 2) {
-
-        await Swal.fire({
-          icon: "warning",
-          title: "Warning 2",
-          text: "Next tab switch will submit exam",
-          confirmButtonText: "OK",
-          allowOutsideClick: false
-        });
-
-        forceFullscreen();
-      }
-
-      else if (newCount >= 3) {
-
-        await Swal.fire({
-          icon: "error",
-          title: "Auto Submitted",
-          text: "Exam submitted due to tab switching",
-        });
-
-        handleSubmit(true);
-      }
+      navigate("/exam-result", {
+        state: {
+          totalQuestions: questions.length,
+          attempted: Object.keys(answers).length,
+          autoSubmitted: true,
+        },
+      });
     }
   };
 
-  document.addEventListener("visibilitychange", handleVisibilityChange);
+  useEffect(() => {
+    const handleVisibilityChange = async () => {
+      if (document.hidden && !submittedRef.current) {
+        const newCount = tabSwitchCount + 1;
+        setTabSwitchCount(newCount);
 
-  return () =>
-    document.removeEventListener("visibilitychange", handleVisibilityChange);
+        if (newCount === 1) {
+          await Swal.fire({
+            icon: "warning",
+            title: "Warning 1",
+            text: "Tab switching is not allowed",
+            confirmButtonText: "OK",
+            allowOutsideClick: false,
+          });
 
-}, [tabSwitchCount]);
+          // ⭐ AFTER CLICK OK → FULLSCREEN
+          forceFullscreen();
+        } else if (newCount === 2) {
+          await Swal.fire({
+            icon: "warning",
+            title: "Warning 2",
+            text: "Next tab switch will submit exam",
+            confirmButtonText: "OK",
+            allowOutsideClick: false,
+          });
+
+          forceFullscreen();
+        } else if (newCount >= 3) {
+          await Swal.fire({
+            icon: "error",
+            title: "Auto Submitted",
+            text: "Exam submitted due to tab switching",
+          });
+
+          handleSubmit(true);
+        }
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [tabSwitchCount]);
   //FULLSCREEN COMPULSORY MODE
   useEffect(() => {
     const enterFullscreen = () => {
@@ -320,131 +440,41 @@ useEffect(() => {
 
     enterFullscreen();
   }, []);
-  //Detect Exit Fullscreen
-//  useEffect(() => {
-//   const fsHandler = () => {
-//     if (!document.fullscreenElement && !submittedRef.current) {
 
-//       setFullscreenExitCount((p) => {
-//         const n = p + 1;
+  useEffect(() => {
+    const fsHandler = async () => {
+      if (!document.fullscreenElement && !submittedRef.current) {
+        const count = fullscreenExitCount + 1;
+        setFullscreenExitCount(count);
 
-//         if (n === 1) {
-//           Swal.fire({
-//             icon: "warning",
-//             title: "Fullscreen Required",
-//             text: "Do not exit fullscreen mode",
-//           });
-//         }
+        if (count < 3) {
+          await Swal.fire({
+            icon: "warning",
+            title: "Fullscreen Required",
+            text: "You exited fullscreen. Click OK to continue exam.",
+            confirmButtonText: "OK",
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+          });
 
-//         if (n >= 2) {
-//   setTimeout(() => {
-//     handleSubmit(true);
-//   }, 400);
-// }
+          // ⭐ AFTER OK → FULLSCREEN AGAIN
+          forceFullscreen();
+        } else if (count > 2) {
+          await Swal.fire({
+            icon: "error",
+            title: "Exam Submitted",
+            text: "You exited fullscreen multiple times.",
+          });
 
-//         return n;
-//       });
-
-//     }
-//   };
-
-//   document.addEventListener("fullscreenchange", fsHandler);
-
-//   return () => document.removeEventListener("fullscreenchange", fsHandler);
-// }, []);
-
-//Detect Exit Fullscreen
-// useEffect(() => {
-//   const fsHandler = async () => {
-
-//     if (!document.fullscreenElement && !submittedRef.current) {
-
-//       setFullscreenExitCount(async (prev) => {
-
-//         const count = prev + 1;
-
-//         if (true) {
-
-//           await Swal.fire({
-//             icon: "warning",
-//             title: "Fullscreen Required",
-//             text: "You exited fullscreen. Click OK to continue exam.",
-//             confirmButtonText: "OK",
-//             allowOutsideClick: false,
-//             allowEscapeKey: false
-//           });
-
-//           // ⭐ Force Back to Fullscreen
-//           forceFullscreen();
-//         }
-
-//         if (count >= 2) {
-
-//           await Swal.fire({
-//             icon: "error",
-//             title: "Exam Submitted",
-//             text: "You exited fullscreen multiple times.",
-//           });
-
-//           handleSubmit(true);
-//         }
-
-//         return count;
-//       });
-
-//     }
-
-//   };
-
-//   document.addEventListener("fullscreenchange", fsHandler);
-
-//   return () =>
-//     document.removeEventListener("fullscreenchange", fsHandler);
-// }, []);
-
-useEffect(() => {
-
-  const fsHandler = async () => {
-
-    if (!document.fullscreenElement && !submittedRef.current) {
-
-      const count = fullscreenExitCount + 1;
-      setFullscreenExitCount(count);
-
-      if (count < 3) {
-
-        await Swal.fire({
-          icon: "warning",
-          title: "Fullscreen Required",
-          text: "You exited fullscreen. Click OK to continue exam.",
-          confirmButtonText: "OK",
-          allowOutsideClick: false,
-          allowEscapeKey: false
-        });
-
-        // ⭐ AFTER OK → FULLSCREEN AGAIN
-        forceFullscreen();
+          handleSubmit(true);
+        }
       }
+    };
 
-      else if (count > 2) {
+    document.addEventListener("fullscreenchange", fsHandler);
 
-        await Swal.fire({
-          icon: "error",
-          title: "Exam Submitted",
-          text: "You exited fullscreen multiple times.",
-        });
-
-        handleSubmit(true);
-      }
-    }
-  };
-
-  document.addEventListener("fullscreenchange", fsHandler);
-
-  return () =>
-    document.removeEventListener("fullscreenchange", fsHandler);
-
-}, [fullscreenExitCount]);
+    return () => document.removeEventListener("fullscreenchange", fsHandler);
+  }, [fullscreenExitCount]);
   //DISABLE RIGHT CLICK / COPY / SELECT
   useEffect(() => {
     const disable = (e) => e.preventDefault();
@@ -521,15 +551,12 @@ useEffect(() => {
     return () => clearInterval(interval);
   }, []);
 
-
-
   const q = questions[currentIndex];
 
   if (!student) return <p>Loading student...</p>;
   if (!exam) return <p>Loading exam...</p>;
 
   return (
-
     <div className="exam-wrapper">
       {/* HEADER */}
       <div className="exam-top">
@@ -539,75 +566,76 @@ useEffect(() => {
             Candidate: <b>{student.full_name}</b>
           </p>
         </div>
-        <div className="timer">⏱ {formatTime(timeLeft)}</div>
+       <div className="timer">⏱ {formatTime(timeLeft)}</div>
       </div>
 
       <div className="exam-body">
         {/* LEFT */}
         {/* LEFT */}
-<div className="exam-left">
-  {q && (
-    <>
-      <div className="question-box">
-        <b>Q.{currentIndex + 1}</b>
+        <div className="exam-left">
+          {q && (
+            <>
+              <div className="question-box">
+                <b>Q.{currentIndex + 1}</b>
 
-     {/* QUESTION TEXT */}
-{q.question_text && (
-  q.question_text.includes("\n") || /{|}|;|console\.log|def |class |int |public /.test(q.question_text) ? (
-    <SyntaxHighlighter
-      language="javascript" // or dynamic based on question
-      style={prism}
-      showLineNumbers
-    >
-      {q.question_text}
-    </SyntaxHighlighter>
-  ) : (
-    <p>{q.question_text}</p> // simple one-line question
-  )
-)}
+                {/* QUESTION TEXT */}
+                {q.question_text &&
+                  (q.question_text.includes("\n") ||
+                  /{|}|;|console\.log|def |class |int |public /.test(
+                    q.question_text,
+                  ) ? (
+                    <SyntaxHighlighter
+                      language="javascript" // or dynamic based on question
+                      style={prism}
+                      showLineNumbers
+                    >
+                      {q.question_text}
+                    </SyntaxHighlighter>
+                  ) : (
+                    <p>{q.question_text}</p> // simple one-line question
+                  ))}
 
-        {/* QUESTION IMAGE */}
-        {q.question_image && (
-          <img
-            src={`${BASE_URL}/uploads/questions/${q.question_image}`}
-            alt="question"
-            className="question-img"
-          />
-        )}
+                {/* QUESTION IMAGE */}
+                {q.question_image && (
+                  <img
+                    src={`${BASE_URL}/uploads/questions/${q.question_image}`}
+                    alt="question"
+                    className="question-img"
+                  />
+                )}
 
-        {/* OPTIONS */}
-        <div className="options">
-          {q.options.map((o) => (
-            <label key={o.option_number} className="option">
-              <input
-                type="radio"
-                checked={answers[q.question_id] === o.option_number}
-                onChange={() =>
-                  handleAnswer(q.question_id, o.option_number)
-                }
-              />
+                {/* OPTIONS */}
+                <div className="options">
+                  {q.options.map((o) => (
+                    <label key={o.option_number} className="option">
+                      <input
+                        type="radio"
+                        checked={answers[q.question_id] === o.option_number}
+                        onChange={() =>
+                          handleAnswer(q.question_id, o.option_number)
+                        }
+                      />
 
-              {/* Option label with type */}
-              <span style={{ marginRight: "5px", fontWeight: "bold" }}>
-                {formatOptionLabel(o.option_number, exam.option_type)}.
-              </span>
+                      {/* Option label with type */}
+                      <span style={{ marginRight: "5px", fontWeight: "bold" }}>
+                        {formatOptionLabel(o.option_number, exam.option_type)}.
+                      </span>
 
-              {/* Option text */}
-              {o.option_text && <span>{o.option_text}</span>}
+                      {/* Option text */}
+                      {o.option_text && <span>{o.option_text}</span>}
 
-              {/* Option image */}
-              {o.option_image && (
-                <img
-                  src={`${BASE_URL}/uploads/options/${o.option_image}`}
-                  alt="option"
-                  className="option-img"
-                />
-              )}
-            </label>
-          ))}
-        </div>
-      </div>
-
+                      {/* Option image */}
+                      {o.option_image && (
+                        <img
+                          src={`${BASE_URL}/uploads/options/${o.option_image}`}
+                          alt="option"
+                          className="option-img"
+                        />
+                      )}
+                    </label>
+                  ))}
+                </div>
+              </div>
 
               <div className="bottom-bar">
                 <button

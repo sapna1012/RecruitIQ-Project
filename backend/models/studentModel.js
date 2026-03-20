@@ -111,11 +111,54 @@ export const assignExamToStudent = async (student_id, exam_id) => {
 ================================ */
 export const getStudentExams = async (student_id) => {
   const [rows] = await db.query(
-    `SELECT e.exam_id, e.title, e.duration, ea.status
+    `SELECT 
+       e.exam_id, 
+       e.title, 
+       e.duration, 
+       e.start_time, 
+       e.end_time, 
+       ea.status AS attempt_status
      FROM exam_assignments ea
      JOIN exams e ON ea.exam_id = e.exam_id
      WHERE ea.student_id = ?`,
     [student_id],
   );
+
+  // Convert to JS Date objects
+  return rows.map(r => ({
+    ...r,
+    start_time: r.start_time ? new Date(r.start_time) : null,
+    end_time: r.end_time ? new Date(r.end_time) : null,
+  }));
+};
+
+export const getAllStudentsWithDetails = async () => {
+  const query = `
+    SELECT 
+      s.student_id,
+      s.full_name,
+      s.email,
+      s.phone_number,
+      s.branch,
+      s.college,
+      d.domain_name,
+      e.exam_id,
+      e.title AS exam_title,
+      ea.status AS assignment_status,
+      r.score,
+      r.percentage
+
+    FROM students s
+    LEFT JOIN domains d ON s.domain_id = d.domain_id
+    LEFT JOIN exam_assignments ea ON s.student_id = ea.student_id
+    LEFT JOIN exams e ON ea.exam_id = e.exam_id
+    LEFT JOIN results r 
+      ON s.student_id = r.student_id 
+      AND e.exam_id = r.exam_id
+
+    ORDER BY s.student_id DESC;
+  `;
+
+  const [rows] = await db.query(query); // ✅ NO callback
   return rows;
 };

@@ -9,6 +9,7 @@ import StudentDashboard from "./pages/student/StudentDashboard";
 import ExamManagement from "./pages/admin/ExamManagement";
 import CreateExam from "./pages/admin/CreateExam";
 import AddQuestion from "./pages/admin/AddQuestion";
+import Candidates from "./pages/admin/Candidates";
 
 import HomePage from "./home/HomePage";
 import StudentRegister from "./home/StudentRegister";
@@ -47,6 +48,7 @@ function App() {
             <Route path="/AdminDashboard" element={<AdminDashboard />} />
             <Route path="/exams" element={<ExamManagement />} />
             <Route path="/create-exam" element={<CreateExam />} />
+             <Route path="/candidates" element={<Candidates />} />
           </Route>
 
           <Route element={<FullScreenLayout />}>

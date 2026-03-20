@@ -21,93 +21,191 @@ export default function StudentDashboard() {
   const [loading, setLoading] = useState(true);
 
   /* ===== FETCH STUDENT & EXAMS ===== */
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const { data } = await api.get("/api/auth/student/me");
-        const studentInfo = data.student;
-        setStudent(studentInfo);
+/* ===== INITIAL FETCH ===== */
+useEffect(() => {
+  const fetchData = async () => {
+    try {
+      const { data } = await api.get("/api/auth/student/me");
+      const studentInfo = data.student;
+      setStudent(studentInfo);
 
-        const { data: examsData } = await api.get(
-          `/api/students/${studentInfo.student_id}/exams`
-        );
+      const { data: examsData } = await api.get(
+        `/api/students/${studentInfo.student_id}/exams`
+      );
 
-        // Deduplicate exams by exam_id
-        const uniqueExams = [
-          ...new Map(examsData.map((e) => [e.exam_id, e])).values(),
-        ];
+      const uniqueExams = [
+        ...new Map(examsData.map((e) => [e.exam_id, e])).values(),
+      ];
 
-        setExams(uniqueExams);
-      } catch (err) {
-        console.error(err);
-        navigate("/login/student");
-      } finally {
-        setLoading(false);
-      }
-    };
+      setExams(uniqueExams);
 
-    fetchData();
-  }, [navigate]);
+    } catch (err) {
+  console.error(err);
+  const msg = err.response?.data?.message || "Session expired or invalid access";
+  Swal.fire("Error", msg, "error");
+  navigate("/login/student");
 
-  /* ===== LIVE CLOCK ===== */
-  useEffect(() => {
-    const interval = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(interval);
-  }, []);
+    } finally {
+      setLoading(false);
+    }
+  };
 
+  fetchData();
+}, [navigate]);
+
+/* ===== POLLING ===== */
+useEffect(() => {
+
+  if (!student) return;
+
+  const interval = setInterval(async () => {
+    try {
+      const { data } = await api.get(
+        `/api/students/${student.student_id}/exams`
+      );
+
+      const uniqueExams = [
+        ...new Map(data.map((e) => [e.exam_id, e])).values(),
+      ];
+
+      setExams(uniqueExams);
+
+    } catch (e) {
+      console.log("Polling error");
+    }
+  }, 15000);
+
+  return () => clearInterval(interval);
+
+}, [student]);
+
+/* ===== LIVE CLOCK ===== */
+useEffect(() => {
+  const interval = setInterval(() => setNow(new Date()), 1000);
+  return () => clearInterval(interval);
+}, []);
   /* ===== DETERMINE EXAM STATUS ===== */
-  const getStatus = (exam) => {
-  let status = "Upcoming";
+ const getStatus = (exam) => {
+
+  const start = exam.start_time
+  ? new Date(exam.start_time.replace(" ","T"))
+  : null;
+
+const end = exam.end_time
+  ? new Date(exam.end_time.replace(" ", "T"))
+  : null;
+// console.log("Exam Row:", exam);
+//   console.log("Now:", now);
+// console.log("Start:", start);
+// console.log("End:", end);
+
+  const lateMinutes = exam.late_entry_minutes || 0;
+  const lateEnd = start
+    ? new Date(start.getTime() + lateMinutes * 60000)
+    : null;
+
+  const attempted = exam.attempt_status === "submitted";
+  const inProgress = exam.attempt_status === "started";
+
+  let status = "";
+  let message = "";
   let canStart = false;
+  let buttonText = "Locked";
   let countdown = "";
 
-  // Determine attempted from backend status
-  const attempted = exam.status === "Completed" || exam.status === "Attempted";
+ 
 
+  /* ===== COMPLETED ===== */
   if (attempted) {
-    return { status: "Completed", canStart: false, countdown, attempted };
+    return {
+      status: "Completed",
+      message: "You have already completed this exam",
+      canStart: false,
+      buttonText: "View Result",
+      countdown
+    };
   }
 
-  const start = exam.start_time ? new Date(exam.start_time) : null;
-  const end = exam.end_time ? new Date(exam.end_time) : null;
-  const lateMinutes = exam.late_entry_minutes || 0;
-  const lateEnd = start ? new Date(start.getTime() + lateMinutes * 60000) : null;
+  /* ===== RESUME ===== */
+  if (inProgress && now < end) {
+    return {
+      status: "Resume",
+      message: "You can resume your ongoing attempt",
+      canStart: true,
+      buttonText: "Resume Exam",
+      countdown
+    };
+  }
 
+  /* ===== NOT STARTED ===== */
   if (start && now < start) {
+
     const diff = start - now;
     const m = Math.floor(diff / 60000);
     const s = Math.floor((diff % 60000) / 1000);
+
     countdown = `${m}m ${s}s`;
-    return { status: "Upcoming", canStart: false, countdown, attempted };
+
+    return {
+      status: "Not Started",
+      message: `Exam will start in ${countdown}`,
+      canStart: false,
+      buttonText: "Locked",
+      countdown
+    };
   }
 
-  if (start && now >= start) {
+  /* ===== LIVE ===== */
+  if (start && now >= start && now <= end) {
+
     if (lateMinutes > 0 && now <= lateEnd) {
-      status = "Live";
-      canStart = true;
-    } else if (lateMinutes === 0 && (!end || now <= end)) {
-      status = "Live";
-      canStart = true;
-    } else {
-      status = "Closed";
-      canStart = false;
+      return {
+        status: "Live",
+        message: "Exam is live. You can start now.",
+        canStart: true,
+        buttonText: "Start Exam",
+        countdown
+      };
     }
-    return { status, canStart, countdown, attempted };
+
+    if (lateMinutes > 0 && now > lateEnd) {
+      return {
+        status: "Late Entry Closed",
+        message: "Late entry time is over",
+        canStart: false,
+        buttonText: "Locked",
+        countdown
+      };
+    }
+
+    return {
+      status: "Live",
+      message: "Exam is live",
+      canStart: true,
+      buttonText: "Start Exam",
+      countdown
+    };
   }
 
-  if (end && now > end) {
-    status = "Closed";
-    canStart = false;
+  /* ===== MISSED ===== */
+  if (end && now > end && !attempted) {
+    return {
+      status: "Missed",
+      message: "You missed this exam",
+      canStart: false,
+      buttonText: "Missed",
+      countdown
+    };
   }
 
-  if (!start) {
-    status = "Live";
-    canStart = true;
-  }
-
-  return { status, canStart, countdown, attempted };
+  return {
+    status: "Locked",
+    message: "Exam not available",
+    canStart: false,
+    buttonText: "Locked",
+    countdown
+  };
 };
-
   if (loading) return <p>Loading...</p>;
 
   return (
@@ -141,41 +239,40 @@ export default function StudentDashboard() {
 
             {exams.length === 0 && <p className="muted">No exams assigned yet</p>}
 
-            {exams.map((exam) => {
-  const { status, canStart, countdown, attempted } = getStatus(exam);
+   {exams.map((exam) => {
+
+  const { status, message, canStart, buttonText } = getStatus(exam);
 
   return (
     <div key={exam.exam_id} className="exam-item">
-      <div>
+
+      <div className="exam-left">
         <div className="exam-title">{exam.title}</div>
-        <div className="exam-meta">{exam.duration} mins</div>
-        <div className={`exam-status ${status.toLowerCase()}`}>
+
+        <div className="exam-meta">
+          Duration : {exam.duration} mins
+        </div>
+
+        <div className={`exam-status ${status.replace(" ", "-").toLowerCase()}`}>
           {status}
-          {status === "Upcoming" && <span> — starts in {countdown}</span>}
+        </div>
+
+        <div className="exam-message">
+          {message}
         </div>
       </div>
 
       <button
-        className="exam-btn"
+        className={`exam-btn ${canStart ? "active" : "disabled"}`}
         disabled={!canStart}
-        onClick={() => {
-          if (!canStart) {
-            Swal.fire({
-              icon: "info",
-              title: "Exam Locked",
-              text: "You cannot start this exam now",
-            });
-            return;
-          }
-          navigate(`/exam/instructions/${exam.exam_id}`);
-        }}
+        onClick={() => navigate(`/exam/instructions/${exam.exam_id}`)}
       >
-        {attempted ? "Completed" : canStart ? "Start Exam" : "Locked"}
+        {buttonText}
       </button>
+
     </div>
   );
 })}
-            
           </div>
 
           {/* Internship */}

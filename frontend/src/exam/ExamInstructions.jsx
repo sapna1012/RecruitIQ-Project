@@ -1,71 +1,96 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import api from "../api/axios"; // ✅ import centralized axios
+import api from "../api/axios";
+import Swal from "sweetalert2";
 import "./ExamInstructions.css";
 
 export default function ExamInstructions() {
+
   const { examId } = useParams();
   const navigate = useNavigate();
 
-  const [checked, setChecked] = useState(false);
   const [exam, setExam] = useState(null);
+  const [checked, setChecked] = useState(false);
   const [loading, setLoading] = useState(true);
-
+  const [starting, setStarting] = useState(false);
   const [totalQuestions, setTotalQuestions] = useState(0);
 
+  /* ⭐ Fetch Exam Details */
   useEffect(() => {
+
     const fetchExam = async () => {
+
       try {
-        // 1️⃣ Get logged-in student from cookie (auto sent)
-        const studentRes = await api.get("/api/auth/student/me");
-        // const studentId = studentRes.data.student.student_id;
-        const studentId = studentRes.data.student.student_id;
-        console.log(studentRes.data);
 
-        // 2️⃣ Get student's exams
-        const examsRes = await api.get(`/api/students/${studentId}/exams`);
-        //const examsRes = await api.get(`/api/students/exams`);
-        console.log(examsRes);
+        const res = await api.get(`/exams/${examId}`);
+        setExam(res.data);
 
-        // 3️⃣ Find selected exam
-        const foundExam = examsRes.data.find(
-          (e) => e.exam_id === parseInt(examId),
-        );
+        const qres = await api.get(`/questions/${examId}`);
+        setTotalQuestions(qres.data.length);
 
-        if (foundExam) {
-  setExam(foundExam);
+      } catch (err) {
 
-  // ⭐ FETCH QUESTIONS COUNT
-  const qRes = await api.get(`/questions/${examId}`);
-  setTotalQuestions(qRes.data.length);
-}else {
-          setExam(null);
-        }
-      } catch (error) {
-        console.error("Error fetching exam:", error);
-        setExam(null);
+        Swal.fire("Error","Exam not found","error");
+        navigate("/StudentDashboard");
+
       } finally {
         setLoading(false);
       }
+
     };
 
     fetchExam();
+
   }, [examId]);
 
+  /* ⭐ START EXAM (Create Attempt Here Only) */
+  const startExam = async () => {
+
+    try {
+
+      setStarting(true);
+
+      const studentRes = await api.get("/api/auth/student/me");
+
+      const res = await api.post("/exams/start-exam", {
+        student_id: studentRes.data.student.student_id,
+        exam_id: examId
+      });
+
+      // ⭐ Fullscreen only inside click (browser safe)
+      document.documentElement.requestFullscreen();
+
+      navigate(`/exam/start/${examId}?attempt=${res.data.attempt_id}`);
+
+    } catch (err) {
+
+      Swal.fire(
+        "Error",
+        err.response?.data?.message || "Cannot start exam",
+        "error"
+      );
+
+    } finally {
+      setStarting(false);
+    }
+
+  };
+
   if (loading) return <p>Loading exam details...</p>;
-  if (!exam) return <p>Exam not found</p>;
+  if (!exam) return <p>Invalid Exam Access</p>;
 
   return (
+
     <div className="ei-wrapper">
+
       <h1 className="ei-title">{exam.title}</h1>
-      <p className="ei-subtitle">
-        Please read the instructions carefully before starting
-      </p>
 
       {/* EXAM DETAILS */}
       <div className="ei-card">
         <h3>Exam Details</h3>
+
         <div className="ei-details">
+
           <div className="ei-detail-box">
             <span>⏱</span>
             <div>
@@ -86,35 +111,24 @@ export default function ExamInstructions() {
             <span>🎯</span>
             <div>
               <p>Passing Score</p>
-              <strong>{exam.passing_score || "40"}%</strong>
+              <strong>{exam.passing_score || 40}%</strong>
             </div>
           </div>
+
         </div>
       </div>
 
       {/* INSTRUCTIONS */}
       <div className="ei-card">
         <h3>General Instructions</h3>
-        <ul className="ei-instructions">
-          <li>✔ This is a computer based test consisting of multiple-choice questions.</li>
-          <li>✔  The total duration of the examination is <b>{exam.duration} minutes</b>.
-      The timer will start once you click on <b>Start Exam</b></li>
-         
-          <li>✔ Each question carries equal marks. There is no negative marking unless
-      specified.</li>
-          <li>✔ You can navigate between questions using the question palette displayed
-      on the right side of the screen.</li>
-          
-        </ul>
-      </div>
 
-      {/* WARNINGS */}
-      <div className="ei-warning">
-        <h3>⚠ Important Rules</h3>
-        <ul>
-          <li>No tab switching</li>
-          <li>No screenshots</li>
-          <li>Stable internet required</li>
+        <ul className="ei-instructions">
+          <li>✔ This is a computer based test consisting of MCQs.</li>
+          <li>✔ Timer starts after clicking Start Exam.</li>
+          <li>✔ Fullscreen mode is compulsory.</li>
+          <li>✔ Do not refresh / close browser.</li>
+          <li>✔ Tab switching may auto submit exam.</li>
+          <li>✔ Exam auto submits when time ends.</li>
         </ul>
       </div>
 
@@ -126,24 +140,31 @@ export default function ExamInstructions() {
             checked={checked}
             onChange={() => setChecked(!checked)}
           />
-          I have read all instructions
+          I have read all instructions carefully
         </label>
       </div>
 
       {/* ACTIONS */}
       <div className="ei-actions">
-        <button className="ei-btn ei-cancel" onClick={() => navigate("/")}>
+
+        <button
+          className="ei-btn ei-cancel"
+          onClick={() => navigate("/StudentDashboard")}
+        >
           Cancel
         </button>
 
         <button
           className="ei-btn ei-start"
-          disabled={!checked}
-          onClick={() => navigate(`/exam/start/${examId}`)}
+          disabled={!checked || starting}
+          onClick={startExam}
         >
-          Start Exam
+          {starting ? "Starting..." : "Start Exam"}
         </button>
+
       </div>
+
     </div>
+
   );
 }

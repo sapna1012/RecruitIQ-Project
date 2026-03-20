@@ -3,6 +3,8 @@ import ResultModel from "../models/resultModel.js";
 export const submitExam = async (req, res) => {
   try {
     const student_id = req.user.id;
+    console.log(req.user);
+    console.log(`req.user.id ${req.user.id}`);
     const { exam_id, answers } = req.body;
 
     if (!answers) {

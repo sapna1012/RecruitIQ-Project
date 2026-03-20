@@ -11,7 +11,7 @@ import {
   assignExamToStudent,
 } from "../models/studentModel.js";
 
-import { getStudentExams } from "../models/examModel.js";
+import { getAllStudentsWithDetails } from "../models/studentModel.js";
 
 /* ================= REGISTER STUDENT ================= */
 export const registerStudentController = async (req, res) => {
@@ -234,22 +234,42 @@ export const findStudent = async (req, res) => {
   }
 };
 
+//==============================
 
-
-export const fetchStudentExams = async (req, res) => {
+export const fetchAllStudents = async (req, res) => {
   try {
+    const results = await getAllStudentsWithDetails();
 
-    const studentId = req.params.studentId;
+    const studentsMap = {};
 
-    const exams = await getStudentExams(studentId);
+    results.forEach((row) => {
+      if (!studentsMap[row.student_id]) {
+        studentsMap[row.student_id] = {
+          student_id: row.student_id,
+          full_name: row.full_name,
+          email: row.email,
+          phone_number: row.phone_number,
+          branch: row.branch,
+          college: row.college,
+          domain_name: row.domain_name,
+          exams: [],
+        };
+      }
 
-    res.json({
-      server_time: new Date().toISOString(),   // ⭐ VERY IMPORTANT
-      exams
+      if (row.exam_id) {
+        studentsMap[row.student_id].exams.push({
+          exam_id: row.exam_id,
+          exam_title: row.exam_title,
+          status: row.assignment_status,
+          score: row.score,
+          percentage: row.percentage,
+        });
+      }
     });
 
-  } catch (err) {
-    console.log(err);
+    res.json(Object.values(studentsMap));
+  } catch (error) {
+    console.error("Error:", error);
     res.status(500).json({ message: "Server Error" });
   }
 };

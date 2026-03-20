@@ -1,0 +1,106 @@
+/* Container */
+.candidates-page { margin: 0 auto; 
+  padding: 30px;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  background: #f7f8fa;
+  min-height: 100vh;
+}
+
+/* Filters */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 25px;
+}
+
+.filters input,
+.filters select {
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+  min-width: 150px;
+  flex: 1;
+  max-width: 250px;
+  transition: all 0.3s ease;
+}
+
+.filters input:focus,
+.filters select:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 5px rgba(0, 123, 255, 0.3);
+}
+
+/* Table */
+.candidate-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+}
+
+.candidate-table th,
+.candidate-table td {
+  border-bottom: 1px solid #eee;
+  padding: 14px 12px;
+  vertical-align: top;
+  word-wrap: break-word;
+  transition: background 0.3s;
+}
+
+.candidate-table th {
+  background: linear-gradient(90deg, #007bff, #00c6ff);
+  color: #fff;
+  text-align: left;
+  font-weight: 600;
+}
+
+.candidate-table tr:hover {
+  background: #f1faff;
+}
+
+/* Exam box */
+.exam-box {
+  margin-bottom: 6px;
+  padding: 8px 10px;
+  border-left: 4px solid #007bff;
+  background: #e9f5ff;
+  border-radius: 6px;
+  line-height: 1.5;
+  max-height: 100px;
+  overflow-y: auto;
+}
+
+/* No data */
+.no-data {
+  text-align: center;
+  padding: 25px;
+  font-style: italic;
+  color: #999;
+}
+.candidate-table {
+  margin: 0 auto; /* center table */
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .filters {
+    flex-direction: column;
+  }
+
+  .filters input,
+  .filters select {
+    max-width: 100%;
+  }
+
+  .candidate-table th,
+  .candidate-table td {
+    font-size: 14px;
+    padding: 10px;
+  }
+}

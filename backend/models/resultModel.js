@@ -18,6 +18,7 @@ class ResultModel {
   }
 
   static async saveResult(data) {
+    console.log(data);
     const {
       student_id,
       exam_id,

@@ -459,6 +459,77 @@
 .exam-status.completed {
   color: red;
 }
+
+/* NEW*/
+.exam-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:18px;
+  border-bottom:1px solid #eee;
+}
+
+.exam-left{
+  display:flex;
+  flex-direction:column;
+  gap:5px;
+}
+
+.exam-title{
+  font-size:18px;
+  font-weight:600;
+}
+
+.exam-meta{
+  font-size:13px;
+  color:gray;
+}
+
+.exam-status{
+  font-size:13px;
+  font-weight:600;
+}
+
+.exam-status.live{
+  color:#2ecc71;
+}
+
+.exam-status.not-started{
+  color:#3498db;
+}
+
+.exam-status.completed{
+  color:#8e44ad;
+}
+
+.exam-status.missed{
+  color:#e74c3c;
+}
+
+.exam-status.late-entry-closed{
+  color:#f39c12;
+}
+
+.exam-message{
+  font-size:12px;
+  color:#888;
+}
+
+.exam-btn{
+  padding:10px 20px;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+
+.exam-btn.active{
+  background:#2ecc71;
+  color:white;
+}
+
+.exam-btn.disabled{
+  background:#ccc;
+}
 /* =====================
    Responsive
 ===================== */
