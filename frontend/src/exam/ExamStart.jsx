@@ -1,4 +1,4 @@
-import { useParams, useNavigate ,useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { useEffect, useState, useRef } from "react";
 import { Prism as SyntaxHighlighter } from "react-syntax-highlighter";
 import { prism } from "react-syntax-highlighter/dist/esm/styles/prism";
@@ -49,242 +49,130 @@ export default function ExamStart() {
 
   /* ===== FETCH DATA ===== */
   useEffect(() => {
-  const fetchData = async () => {
-    try {
-      // 1️⃣ Get attempt ID from query param
-      const attempt_id = searchParams.get("attempt");
-      console.log("Query param attempt_id:", attempt_id);
+    const fetchData = async () => {
+      try {
+        // 1️⃣ Get attempt ID from query param
+        const attempt_id = searchParams.get("attempt");
+        console.log("Query param attempt_id:", attempt_id);
 
-      if (!attempt_id) {
-        console.warn("No attempt ID in URL");
-        Swal.fire("Invalid Access", "Start exam from dashboard", "error");
+        if (!attempt_id) {
+          console.warn("No attempt ID in URL");
+          Swal.fire("Invalid Access", "Start exam from dashboard", "error");
+          navigate("/StudentDashboard");
+          return;
+        }
+
+        const attemptIdNum = Number(attempt_id);
+        if (isNaN(attemptIdNum)) {
+          console.warn("Attempt ID is not a number:", attempt_id);
+          Swal.fire("Invalid Attempt", "Cannot start exam", "error");
+          navigate("/StudentDashboard");
+          return;
+        }
+
+        // 2️⃣ Fetch logged-in student
+        const studentRes = await api.get("/api/auth/student/me");
+        const currentStudent = studentRes.data.student;
+        console.log("Logged-in student object:", currentStudent);
+
+        setStudent(currentStudent);
+
+        // 3️⃣ Fetch exam attempt
+        const examRes = await api.get(`/exams/attempt/${attemptIdNum}`);
+        console.log("Raw exam attempt API response:", examRes.data);
+
+        // Handle backend returning either `exam` or raw attempt object
+        const examData = examRes.data.exam ?? examRes.data;
+
+        console.log("Processed examData:", examData);
+
+        if (!examData) {
+          console.warn("No examData returned from backend");
+          Swal.fire("Invalid Exam Access", "Attempt not found", "error");
+          navigate("/StudentDashboard");
+          return;
+        }
+
+        // 4️⃣ Permission check
+        const attemptStudentId = examData.student_id ?? examData.user_id;
+        console.log("Attempt belongs to student ID:", attemptStudentId);
+        console.log("Logged-in student ID:", currentStudent.student_id);
+
+        if (!attemptStudentId) {
+          Swal.fire(
+            "Invalid Exam Access",
+            "Attempt has no student assigned",
+            "error",
+          );
+          navigate("/StudentDashboard");
+          return;
+        }
+
+        if (attemptStudentId !== currentStudent.student_id) {
+          console.warn("Permission check failed");
+          Swal.fire(
+            "Permissions check failed",
+            "You cannot access this attempt",
+            "error",
+          );
+          navigate("/StudentDashboard");
+          return;
+        }
+
+        // 5️⃣ Set exam data and remaining time
+        setExam(examData);
+        const startedAt = new Date(
+          examData.started_at ?? examData.start_time ?? Date.now(),
+        );
+        const durationMinutes = examData.duration_minutes ?? 20;
+        const now = new Date();
+        const remainingTime = Math.max(
+          0,
+          durationMinutes * 60 - Math.floor((now - startedAt) / 1000),
+        );
+        setTimeLeft(remainingTime);
+
+        // Fetch questions using the exam ID, not attempt ID
+        if (!examData.exam_id) {
+          Swal.fire("Invalid Exam Data", "Exam ID missing", "error");
+          navigate("/StudentDashboard");
+          return;
+        }
+
+        const questionsRes = await api.get(`/questions/${examData.exam_id}`);
+
+        console.log("Questions API response:", questionsRes.data);
+        setQuestions(questionsRes.data);
+      } catch (err) {
+        console.error("Error fetching exam data:", err);
+        Swal.fire(
+          "Invalid Exam Access",
+          err.response?.data?.message || "Error",
+          "error",
+        );
         navigate("/StudentDashboard");
-        return;
       }
+    };
 
-      const attemptIdNum = Number(attempt_id);
-      if (isNaN(attemptIdNum)) {
-        console.warn("Attempt ID is not a number:", attempt_id);
-        Swal.fire("Invalid Attempt", "Cannot start exam", "error");
-        navigate("/StudentDashboard");
-        return;
-      }
+    fetchData();
+  }, [searchParams, navigate, examId]);
 
-      // 2️⃣ Fetch logged-in student
-      const studentRes = await api.get("/api/auth/student/me");
-      const currentStudent = studentRes.data.student;
-      console.log("Logged-in student object:", currentStudent);
+  //Timing
+  useEffect(() => {
+    if (timeLeft <= 0) return;
+    timerRef.current = setInterval(() => {
+      setTimeLeft((t) => {
+        if (t <= 0) {
+          clearInterval(timerRef.current);
+          handleSubmit(true);
+          return 0;
+        }
+        return t - 1;
+      });
+    }, 1000);
 
-      setStudent(currentStudent);
-
-      // 3️⃣ Fetch exam attempt
-      const examRes = await api.get(`/exams/attempt/${attemptIdNum}`);
-      console.log("Raw exam attempt API response:", examRes.data);
-
-      // Handle backend returning either `exam` or raw attempt object
-      const examData = examRes.data.exam ?? examRes.data;
-
-      console.log("Processed examData:", examData);
-
-      if (!examData) {
-        console.warn("No examData returned from backend");
-        Swal.fire("Invalid Exam Access", "Attempt not found", "error");
-        navigate("/StudentDashboard");
-        return;
-      }
-
-      // 4️⃣ Permission check
-     const attemptStudentId = examData.student_id ?? examData.user_id;
-console.log("Attempt belongs to student ID:", attemptStudentId);
-console.log("Logged-in student ID:", currentStudent.student_id);
-
-if (!attemptStudentId) {
-  Swal.fire("Invalid Exam Access", "Attempt has no student assigned", "error");
-  navigate("/StudentDashboard");
-  return;
-}
-
-if (attemptStudentId !== currentStudent.student_id) {
-  console.warn("Permission check failed");
-  Swal.fire("Permissions check failed", "You cannot access this attempt", "error");
-  navigate("/StudentDashboard");
-  return;
-}
-
-      // 5️⃣ Set exam data and remaining time
-      setExam(examData);
-      const startedAt = new Date(examData.started_at);
-const durationMinutes = examData.duration_minutes ?? 20;
-const now = new Date();
-
-const remainingTime = Math.max(
-  0,
-  durationMinutes * 60 - Math.floor((now - startedAt) / 1000)
-);
-
-setTimeLeft(remainingTime);
-      
-
-      // 6️⃣ Fetch questions
-      // const questionsRes = await api.get(`/exams/${attemptIdNum}/questions`);
-      // console.log("Questions API response:", questionsRes.data);
-      // setQuestions(questionsRes.data);
-
-      // Fetch questions using the exam ID, not attempt ID
-if (!examData.exam_id) {
-  Swal.fire("Invalid Exam Data", "Exam ID missing", "error");
-  navigate("/StudentDashboard");
-  return;
-}
-
-const questionsRes = await api.get(`/questions/${examData.exam_id}`);
-
-console.log("Questions API response:", questionsRes.data);
-setQuestions(questionsRes.data);
-    } catch (err) {
-      console.error("Error fetching exam data:", err);
-      Swal.fire("Invalid Exam Access", err.response?.data?.message || "Error", "error");
-      navigate("/StudentDashboard");
-    }
-  };
-
-  fetchData();
-}, [searchParams, navigate, examId]);
-
-// useEffect(() => {
-//   const fetchExamData = async () => {
-//     try {
-//       // 1️⃣ Get attempt ID from URL query param
-//       const attemptId = searchParams.get("attempt");
-//       if (!attemptId) {
-//         Swal.fire("Invalid Access", "Start exam from dashboard", "error");
-//         navigate("/StudentDashboard");
-//         return;
-//       }
-
-//       const attemptIdNum = Number(attemptId);
-//       if (isNaN(attemptIdNum)) {
-//         Swal.fire("Invalid Attempt", "Cannot start exam", "error");
-//         navigate("/StudentDashboard");
-//         return;
-//       }
-
-//       // 2️⃣ Fetch current student
-//       const studentRes = await api.get("/api/auth/student/me");
-//       const currentStudent = studentRes.data.student;
-//       setStudent(currentStudent);
-
-//       // 3️⃣ Fetch exam attempt
-//       const examRes = await api.get(`/exams/attempt/${attemptIdNum}`);
-//       const attemptData = examRes.data.exam ?? examRes.data;
-//       console.log("Fetched attemptData:", attemptData);
-
-//       if (!attemptData) {
-//         Swal.fire("Invalid Exam Access", "Attempt not found", "error");
-//         navigate("/StudentDashboard");
-//         return;
-//       }
-
-//       // 4️⃣ Permission check
-//       const attemptStudentId = attemptData.student_id ?? attemptData.user_id;
-//       if (attemptStudentId !== currentStudent.student_id) {
-//         Swal.fire(
-//           "Permission Denied",
-//           "You cannot access this attempt",
-//           "error"
-//         );
-//         navigate("/StudentDashboard");
-//         return;
-//       }
-// //       if (Number(attemptStudentId) !== Number(currentStudent.student_id)) {
-// //   Swal.fire("Permissions check failed", "You cannot access this attempt", "error");
-// //   navigate("/StudentDashboard");
-// //   return;
-// // }
-// console.log("now:", new Date());
-// console.log("started_at:", new Date(examData.started_at));
-// console.log("duration:", examData.duration_minutes);
-
-//       setExam(attemptData);
-
-//       // 5️⃣ Calculate remaining time
-//       const durationMinutes =
-//         attemptData.duration_minutes ?? attemptData.durationMinutes ?? 20;
-
-//       const startedAt = new Date(
-//         attemptData.started_at ?? attemptData.start_time ?? Date.now()
-//       );
-
-//       const now = new Date();
-//       const remainingTime = Math.max(
-//         0,
-//         durationMinutes * 60 - Math.floor((now - startedAt) / 1000)
-//       );
-
-//       console.log("Remaining time (seconds):", remainingTime);
-//       setTimeLeft(remainingTime);
-
-//       // 6️⃣ Fetch questions using exam ID
-//       const examId = attemptData.exam_id ?? attemptData.id;
-//       if (!examId) {
-//         Swal.fire("Invalid Exam Data", "Exam ID missing", "error");
-//         navigate("/StudentDashboard");
-//         return;
-//       }
-
-//       const questionsRes = await api.get(`/questions/${examId}`);
-//       console.log("Questions:", questionsRes.data);
-//       setQuestions(questionsRes.data);
-//     } catch (err) {
-//       console.error("Error fetching exam data:", err);
-//       Swal.fire(
-//         "Error",
-//         err.response?.data?.message || "Cannot fetch exam",
-//         "error"
-//       );
-//       navigate("/StudentDashboard");
-//     }
-//   };
-
-//   fetchExamData();
-// }, [searchParams, navigate]);
-
-//   const [isBlocked, setIsBlocked] = useState(false);
-
-//   const forceFullscreen = () => {
-//     const el = document.documentElement;
-
-//     if (el.requestFullscreen) {
-//       el.requestFullscreen();
-//     } else if (el.webkitRequestFullscreen) {
-//       el.webkitRequestFullscreen();
-//     } else if (el.msRequestFullscreen) {
-//       el.msRequestFullscreen();
-//     }
-//   };
-
-//   useEffect(() => {
-//     forceFullscreen();
-//   }, []);
-
-//   /* ===== TIMER ===== */
-// useEffect(() => {
-//   if (timeLeft <= 0) return;
-
-//   timerRef.current = setInterval(() => {
-//     setTimeLeft((t) => {
-//       if (t <= 1) {
-//         clearInterval(timerRef.current);
-//         handleSubmit(true); // auto-submit when timer ends
-//         return 0;
-//       }
-//       return t - 1;
-//     });
-//   }, 1000);
-
-//   return () => clearInterval(timerRef.current);
-// }, [timeLeft]);
-
+    return () => clearInterval(timerRef.current);
+  }, [timeLeft]);
   /* ===== VISITED ===== */
   useEffect(() => {
     if (questions[currentIndex]) {
@@ -566,7 +454,7 @@ setQuestions(questionsRes.data);
             Candidate: <b>{student.full_name}</b>
           </p>
         </div>
-       <div className="timer">⏱ {formatTime(timeLeft)}</div>
+        <div className="timer">⏱ {formatTime(timeLeft)}</div>
       </div>
 
       <div className="exam-body">

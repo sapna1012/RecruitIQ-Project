@@ -162,3 +162,4 @@ export const getAllStudentsWithDetails = async () => {
   const [rows] = await db.query(query); // ✅ NO callback
   return rows;
 };
+

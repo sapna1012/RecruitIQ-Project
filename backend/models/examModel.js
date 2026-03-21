@@ -1,4 +1,3 @@
-
 // models/examModel.js
 import db from "../db.js";
 
@@ -63,6 +62,8 @@ export const getExamById = async (examId) => {
   return rows[0];
 };
 
+
+
 // export const getStudentExams = async (studentId) => {
 
 //   const [rows] = await db.query(`
@@ -80,50 +81,6 @@ export const getExamById = async (examId) => {
 //   return rows;
 // };
 
-// export const getStudentExams = async (student_id) => {
-//   const [rows] = await db.query(`
-//     SELECT 
-//       e.exam_id,
-//       e.title,
-//       e.duration,
-//       e.start_time,
-//       e.end_time,
-//       e.late_entry_minutes,
-//       COALESCE(MAX(a.status), 'Assigned') AS attempt_status
-//     FROM student_exam_map sem
-//     JOIN exams e ON e.exam_id = sem.exam_id
-//     LEFT JOIN student_exam_attempts a
-//       ON a.exam_id = e.exam_id
-//       AND a.student_id = sem.student_id
-//     WHERE sem.student_id = ?
-//     GROUP BY e.exam_id, e.title, e.duration, e.start_time, e.end_time, e.late_entry_minutes
-//     ORDER BY e.start_time ASC;
-//   `, [student_id]);
 
-//   // Convert datetime fields to JS Date objects
-//   return rows.map(r => ({
-//     ...r,
-//     start_time: r.start_time ? new Date(r.start_time) : null,
-//     end_time: r.end_time ? new Date(r.end_time) : null,
-//   }));
-// };
 
-// export const getStudentExams = async (student_id) => {
-//   const [rows] = await db.query(`
-//     SELECT 
-//       e.exam_id,
-//       e.title,
-//       e.duration,
-//       e.start_time,
-//       e.end_time,
-//       e.late_entry_minutes,
-//       'Assigned' AS attempt_status
-//     FROM exams e
-//   `);
 
-//   return rows.map(r => ({
-//     ...r,
-//     start_time: r.start_time ? new Date(r.start_time) : null,
-//     end_time: r.end_time ? new Date(r.end_time) : null,
-//   }));
-// };

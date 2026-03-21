@@ -132,8 +132,8 @@ router.get("/:examId", async (req, res) => {
 //Attempted test
 router.get(
   "/attempt/:attempt_id",
-  verifyToken,           // ✅ first verify JWT token
-  requireRole("student"),// ✅ then check role
+  verifyToken, // ✅ first verify JWT token
+  requireRole("student"), // ✅ then check role
   async (req, res) => {
     const { attempt_id } = req.params;
     const student_id = req.user.id; // populated by verifyToken
@@ -141,18 +141,20 @@ router.get(
     try {
       const [rows] = await db.query(
         "SELECT * FROM student_exam_attempts WHERE attempt_id = ? AND student_id = ?",
-        [attempt_id, student_id]
+        [attempt_id, student_id],
       );
 
       if (rows.length === 0)
-        return res.status(404).json({ message: "Attempt not found or access denied" });
+        return res
+          .status(404)
+          .json({ message: "Attempt not found or access denied" });
 
       res.json(rows[0]);
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Server Error" });
     }
-  }
+  },
 );
 async function imageToBase64(url) {
   try {
@@ -389,7 +391,6 @@ router.post("/submit-exam", async (req, res) => {
     "UPDATE student_exam_attempts SET status='submitted', submitted_at=NOW() WHERE attempt_id=?",
     [attempt_id],
   );
-
   res.json({ message: "Exam Submitted" });
 });
 
